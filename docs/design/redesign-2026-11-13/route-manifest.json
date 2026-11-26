@@ -1,0 +1,290 @@
+[
+  {
+    "route": "/",
+    "family": "foundation",
+    "acceptance": "Authenticated and logged-out destinations match current behavior; no redirect loop",
+    "source": "src/app/page.tsx"
+  },
+  {
+    "route": "/ingresar",
+    "family": "foundation",
+    "acceptance": "Keyboard login works; failed submit retains email, exposes actual error and never logs credentials",
+    "source": "src/app/ingresar/page.tsx"
+  },
+  {
+    "route": "/hoy",
+    "family": "desk",
+    "acceptance": "Known counts agree with the list; partial counts say partial; correct room appears at move/departure boundaries; return from preview preserves active tab",
+    "source": "src/app/(staff)/hoy/page.tsx"
+  },
+  {
+    "route": "/calendario",
+    "family": "desk",
+    "acceptance": "Same dates and overlaps as the module; keyboard entry exists for every bar; range/filter survives preview and back; blank companion cells never promise sellable inventory",
+    "source": "src/app/(staff)/calendario/page.tsx"
+  },
+  {
+    "route": "/cloudbeds/[id]",
+    "family": "desk",
+    "acceptance": "No local reservation edit/charge control is introduced; source money and unknown values remain exact; no API call is triggered by rendering",
+    "source": "src/app/(staff)/cloudbeds/[id]/page.tsx"
+  },
+  {
+    "route": "/reservas",
+    "family": "reservations",
+    "acceptance": "Existing search/pagination criteria preserved; keyboard preview and full-detail links work; long names/room lists remain readable",
+    "source": "src/app/(staff)/reservas/page.tsx"
+  },
+  {
+    "route": "/reservas/nueva",
+    "family": "reservations",
+    "acceptance": "All current field names/revisions/idempotency/accepted-price checks survive; failed submit retains data; review is shown without creating a record",
+    "source": "src/app/(staff)/reservas/nueva/page.tsx"
+  },
+  {
+    "route": "/reservas/[id]",
+    "family": "reservations",
+    "acceptance": "Related stay/guest/folio routes remain reachable; existing results are preserved; only known balances appear and permissions still gate actual actions",
+    "source": "src/app/(staff)/reservas/[id]/page.tsx"
+  },
+  {
+    "route": "/reservas/[id]/modificar",
+    "family": "reservations",
+    "acceptance": "Changing notes does not lose room assignments; altered geometry clearly identifies reassignment; expected revision and price acknowledgement remain required",
+    "source": "src/app/(staff)/reservas/[id]/modificar/page.tsx"
+  },
+  {
+    "route": "/reservas/[id]/asignar",
+    "family": "reservations",
+    "acceptance": "Adjacent segments remain distinct; complete move review is keyboard usable; rejection retains entered segment and does not imply a successful move",
+    "source": "src/app/(staff)/reservas/[id]/asignar/page.tsx"
+  },
+  {
+    "route": "/reservas/[id]/estadia",
+    "family": "reservations",
+    "acceptance": "Server readiness/finance rules are unchanged; failed transition does not show success; accompanying guest association and audit history remain accessible",
+    "source": "src/app/(staff)/reservas/[id]/estadia/page.tsx"
+  },
+  {
+    "route": "/reservas/[id]/cancelar",
+    "family": "reservations",
+    "acceptance": "Reason and current checks preserved; explicitly states that no refund is initiated; cancel is not selected by default via destructive keyboard focus",
+    "source": "src/app/(staff)/reservas/[id]/cancelar/page.tsx"
+  },
+  {
+    "route": "/huespedes",
+    "family": "reservations",
+    "acceptance": "Search respects scope; no new merge/dedup action is invented; results do not expose unauthorized fields",
+    "source": "src/app/(staff)/huespedes/page.tsx"
+  },
+  {
+    "route": "/huespedes/nuevo",
+    "family": "reservations",
+    "acceptance": "Existing validation and duplicate semantics preserved; no automatic merge; input retained on failure",
+    "source": "src/app/(staff)/huespedes/nuevo/page.tsx"
+  },
+  {
+    "route": "/huespedes/[id]",
+    "family": "reservations",
+    "acceptance": "History stays complete according to current service; opening one stay keeps property context; no fabricated guest preference appears",
+    "source": "src/app/(staff)/huespedes/[id]/page.tsx"
+  },
+  {
+    "route": "/huespedes/[id]/editar",
+    "family": "reservations",
+    "acceptance": "Contact update does not rewrite reservation/finance history; errors preserve field values and focus returns appropriately",
+    "source": "src/app/(staff)/huespedes/[id]/editar/page.tsx"
+  },
+  {
+    "route": "/operaciones",
+    "family": "operations",
+    "acceptance": "A dirty room is normal work rather than an incident; unknown differs from clean; completing a task does not silently mark a room sellable",
+    "source": "src/app/(staff)/operaciones/page.tsx"
+  },
+  {
+    "route": "/operaciones/tareas/nueva",
+    "family": "operations",
+    "acceptance": "Prefill alone writes nothing; submit uses existing validated operation; supplied room/title/date remain editable and errors retained",
+    "source": "src/app/(staff)/operaciones/tareas/nueva/page.tsx"
+  },
+  {
+    "route": "/operaciones/tareas/[id]",
+    "family": "operations",
+    "acceptance": "Actual transition rules and audit survive; success wording matches saved state; room readiness stays a distinct operation",
+    "source": "src/app/(staff)/operaciones/tareas/[id]/page.tsx"
+  },
+  {
+    "route": "/operaciones/habitaciones/[id]",
+    "family": "operations",
+    "acceptance": "UI distinguishes current occupancy from cleanliness; all permitted readiness states and required reasons remain available",
+    "source": "src/app/(staff)/operaciones/habitaciones/[id]/page.tsx"
+  },
+  {
+    "route": "/operaciones/bloqueos",
+    "family": "operations",
+    "acceptance": "Dates remain half-open and local; conflicts require explicit outcome; no booking is silently cancelled or moved",
+    "source": "src/app/(staff)/operaciones/bloqueos/page.tsx"
+  },
+  {
+    "route": "/mensajes",
+    "family": "communication",
+    "acceptance": "Exact unanswered total and pages agree; failed read never says all answered; queue/delivery states remain distinct",
+    "source": "src/app/(staff)/mensajes/page.tsx"
+  },
+  {
+    "route": "/mensajes/nueva",
+    "family": "communication",
+    "acceptance": "Creating a conversation does not imply sending; unusable channels have a reason and remain unavailable",
+    "source": "src/app/(staff)/mensajes/nueva/page.tsx"
+  },
+  {
+    "route": "/mensajes/[id]",
+    "family": "communication",
+    "acceptance": "Draft generation never sends; queue is not delivery; exact message ordering/history, linkage and manual send checks survive; draft is not lost on a read-only panel toggle",
+    "source": "src/app/(staff)/mensajes/[id]/page.tsx"
+  },
+  {
+    "route": "/asistente",
+    "family": "communication",
+    "acceptance": "No automatic paid inference on page load; citations/grounding warnings remain visible; no business-write tool; proposals open normal forms and create nothing",
+    "source": "src/app/(staff)/asistente/page.tsx"
+  },
+  {
+    "route": "/folios",
+    "family": "finance",
+    "acceptance": "Unknown is never zero; no USD/CRC total is combined; all existing search/permission paths remain",
+    "source": "src/app/(staff)/folios/page.tsx"
+  },
+  {
+    "route": "/folios/reserva/[id]",
+    "family": "finance",
+    "acceptance": "Append-only ledger and reversal history preserved; cancellation not refund; source totals not invented transactions; long exact money strings not rounded by UI",
+    "source": "src/app/(staff)/folios/reserva/[id]/page.tsx"
+  },
+  {
+    "route": "/tarifas",
+    "family": "finance",
+    "acceptance": "Use existing rate services and fields; accepted reservation snapshots remain unchanged; no drag-to-price or spreadsheet autosave is introduced",
+    "source": "src/app/(staff)/tarifas/page.tsx"
+  },
+  {
+    "route": "/reportes",
+    "family": "finance",
+    "acceptance": "Page/CSV values and definitions match; local-only/Cloudbeds exclusions visible; current balances not mislabeled historical; no new metric formula",
+    "source": "src/app/(staff)/reportes/page.tsx"
+  },
+  {
+    "route": "/pago/resultado/[ref]",
+    "family": "finance",
+    "acceptance": "Browser return never becomes settlement proof; no raw card data; payment-pending wording remains accurate",
+    "source": "src/app/pago/resultado/[ref]/page.tsx"
+  },
+  {
+    "route": "/pago/simulado/[ref]",
+    "family": "finance",
+    "acceptance": "No real card entry or money movement is suggested; simulated state visible at all widths and outcomes remain idempotent",
+    "source": "src/app/pago/simulado/[ref]/page.tsx"
+  },
+  {
+    "route": "/experiencias",
+    "family": "experiences",
+    "acceptance": "A listed request never implies supplier acceptance; existing filters and finance linkage remain",
+    "source": "src/app/(staff)/experiencias/page.tsx"
+  },
+  {
+    "route": "/experiencias/nueva",
+    "family": "experiences",
+    "acceptance": "Unknown costs/commissions are not guessed; request remains pending until actual confirmation; existing reservation link required",
+    "source": "src/app/(staff)/experiencias/nueva/page.tsx"
+  },
+  {
+    "route": "/experiencias/[id]",
+    "family": "experiences",
+    "acceptance": "Folio posting happens once through current service; confirmed wording requires actual saved supplier confirmation",
+    "source": "src/app/(staff)/experiencias/[id]/page.tsx"
+  },
+  {
+    "route": "/experiencias/catalogo",
+    "family": "experiences",
+    "acceptance": "Existing price/capacity data preserved; a missing supplier remains missing; no external booking call or new inventory promise",
+    "source": "src/app/(staff)/experiencias/catalogo/page.tsx"
+  },
+  {
+    "route": "/experiencias/itinerario/[reservationId]",
+    "family": "experiences",
+    "acceptance": "Print hides shell/actions but preserves real confirmation and unknown labels; guest-safe view never leaks costs or internal staff-only notes",
+    "source": "src/app/(staff)/experiencias/itinerario/[reservationId]/page.tsx"
+  },
+  {
+    "route": "/importar",
+    "family": "imports",
+    "acceptance": "Uses real .xlsx and server limits; no API-sync CTA in export workflow; upload time and source/export date not confused",
+    "source": "src/app/(staff)/importar/page.tsx"
+  },
+  {
+    "route": "/importar/vista-previa",
+    "family": "imports",
+    "acceptance": "Every row category/unknown remains visible; user explicitly confirms currency; preview never posts; changed-export behavior not claimed implemented if service refuses it",
+    "source": "src/app/(staff)/importar/vista-previa/page.tsx"
+  },
+  {
+    "route": "/importar/lotes/[id]",
+    "family": "imports",
+    "acceptance": "Real batch outcome matches records; no all-success visual for unresolved rows; lineage and current rollback/correction boundary are understandable",
+    "source": "src/app/(staff)/importar/lotes/[id]/page.tsx"
+  },
+  {
+    "route": "/importar/conciliar",
+    "family": "imports",
+    "acceptance": "Original total/paid/reported balance preserved; no inferred refund/debt; opening entry uses existing owner-controlled reconciliation once",
+    "source": "src/app/(staff)/importar/conciliar/page.tsx"
+  },
+  {
+    "route": "/canales",
+    "family": "imports",
+    "acceptance": "No green connected state for a fake; no automatic outreach/provider call; disabled integrations remain diagnosable",
+    "source": "src/app/(staff)/canales/page.tsx"
+  },
+  {
+    "route": "/canales/[proveedor]",
+    "family": "imports",
+    "acceptance": "Unknown delivery never becomes safe resend by styling; job/permission behavior unchanged; secrets stay outside UI; no certification claim",
+    "source": "src/app/(staff)/canales/[proveedor]/page.tsx"
+  },
+  {
+    "route": "/configuracion",
+    "family": "settings",
+    "acceptance": "Configuration is property-scoped; currency edits never relabel existing ledger entries; real and fixture context visible",
+    "source": "src/app/(staff)/configuracion/page.tsx"
+  },
+  {
+    "route": "/configuracion/habitaciones",
+    "family": "settings",
+    "acceptance": "Use configured room numbers and preserve dated blocks, capacity checks, and room history limits.",
+    "source": "src/app/(staff)/configuracion/habitaciones/page.tsx"
+  },
+  {
+    "route": "/configuracion/asistente",
+    "family": "settings",
+    "acceptance": "No invented hotel policies or unsaved facts; paid inference never runs automatically; existing field schema remains",
+    "source": "src/app/(staff)/configuracion/asistente/page.tsx"
+  },
+  {
+    "route": "/configuracion/personal",
+    "family": "settings",
+    "acceptance": "Existing-session revocation and property isolation persist; temporary credentials are not copied into logs, screenshots or shared docs",
+    "source": "src/app/(staff)/configuracion/personal/page.tsx"
+  },
+  {
+    "route": "/configuracion/canales",
+    "family": "settings",
+    "acceptance": "Actual supported account types remain constrained; credentials not requested in text fields; saving an account never implies a tested connection",
+    "source": "src/app/(staff)/configuracion/canales/page.tsx"
+  },
+  {
+    "route": "/configuracion/nueva-propiedad",
+    "family": "settings",
+    "acceptance": "New property uses normal current owner/setup flow; never joins another property; no invented setup-completion percentage",
+    "source": "src/app/(staff)/configuracion/nueva-propiedad/page.tsx"
+  }
+]

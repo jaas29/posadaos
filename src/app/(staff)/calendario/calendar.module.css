@@ -1,0 +1,89 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.filters {
+  margin-left: auto;
+}
+.filters summary {
+  cursor: pointer;
+}
+.filterForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-stone-200);
+  background: white;
+  margin-top: 8px;
+}
+.filterForm label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.timetable {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid var(--color-stone-200);
+  background: white;
+  isolation: isolate;
+}
+.bar {
+  z-index: 10;
+  margin: 7px 3px;
+  min-width: 0;
+  overflow: hidden;
+  border-left-width: 3px;
+  padding: 5px 9px;
+  font-size: 12px;
+  text-decoration: none;
+}
+.bar:focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 1px;
+}
+@media (max-width: 700px) {
+  .toolbar {
+    align-items: start;
+  }
+  .filters {
+    margin-left: 0;
+    width: 100%;
+  }
+  .filterForm {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+}
+
+.stayList :global(.ui-table-scroll) {
+  position: relative;
+}
+
+.toolbar {
+  border: 1px solid var(--ui-rule);
+  background: white;
+  border-radius: 16px;
+  padding: 18px;
+}
+.filterForm {
+  border-radius: 12px;
+}
+.timetable {
+  border-radius: 16px;
+  box-shadow: 0 4px 16px #24382f06;
+}
+.bar {
+  border-radius: 7px;
+  margin-block: 9px;
+  padding: 7px 10px;
+  font-size: 14px;
+}
+.bar > span {
+  font-size: 13px;
+}

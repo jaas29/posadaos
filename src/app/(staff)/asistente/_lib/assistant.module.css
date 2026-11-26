@@ -1,0 +1,334 @@
+.page {
+  max-width: 1200px;
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.boundary {
+  max-width: 1000px;
+  color: var(--color-stone-500);
+  font-size: 14px;
+  line-height: 1.7;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 24px;
+  align-items: start;
+}
+.workspace h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.prompt {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--ui-rule);
+  min-width: 0;
+}
+.prompt > button {
+  justify-self: start;
+}
+.mode {
+  font-size: 13px;
+  color: var(--color-stone-500);
+}
+.examples {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  font-size: 14px;
+}
+.examples > button {
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  height: auto;
+}
+.examples p {
+  color: var(--color-stone-500);
+  line-height: 1.6;
+}
+.response {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.answer {
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  background: white;
+  border-block: 1px solid var(--ui-rule);
+  line-height: 1.7;
+}
+.idle {
+  padding-block: 20px;
+  color: var(--color-stone-500);
+  font-size: 14px;
+}
+.meta {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--color-stone-500);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--ui-rule);
+  padding-top: 16px;
+}
+.summary {
+  display: grid;
+  gap: 16px;
+  border-block: 1px solid var(--ui-rule);
+  background: white;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prompt,
+  .answer {
+    padding: 16px;
+  }
+  .examples {
+    border-block: 1px solid var(--ui-rule);
+    padding-block: 16px;
+  }
+}
+
+.page > header {
+  margin-bottom: 0;
+}
+
+/* Approved Bosque welcome; functional prompt, answers and provenance stay below. */
+.page {
+  max-width: 1200px;
+  margin-inline: auto;
+  gap: 24px;
+}
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-stone-500);
+}
+.welcome {
+  text-align: center;
+  padding-top: 16px;
+}
+.orbit {
+  width: 214px;
+  height: 182px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 18px;
+}
+.orbit::before {
+  content: "";
+  position: absolute;
+  inset: 3px -7px;
+  border: 1px solid #e4ead8;
+  border-radius: 50%;
+  transform: rotate(-27deg);
+}
+.orbit::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #98ac73;
+  left: 3px;
+  top: 52px;
+}
+.orb {
+  width: 146px;
+  height: 146px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 47% 49% 48% 44%;
+  transform: rotate(-8deg);
+  background: radial-gradient(
+    circle at 29% 24%,
+    #f0ffd8 0%,
+    #bbd09a 20%,
+    #749b77 45%,
+    #3d6b50 74%,
+    #294f3a 100%
+  );
+  box-shadow:
+    inset 4px 5px 9px #f5ffe27a,
+    inset -5px -7px 15px #284c3233,
+    0 15px 35px #4b64352b,
+    0 0 0 8px #eaf0df88;
+}
+.orb i {
+  display: block;
+  width: 10px;
+  height: 25px;
+  border-radius: 9px;
+  background: #f6ffe8;
+  box-shadow: 0 0 12px #edffc255;
+}
+.calm {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid #dce5d3;
+  border-radius: 20px;
+  background: #f2f6ec;
+  color: #52684a;
+  font-size: 12px;
+}
+.welcome h1 {
+  margin: 20px 0 12px;
+  font-size: clamp(29px, 3vw, 38px);
+  font-weight: 700;
+  letter-spacing: -1.4px;
+  line-height: 1.3;
+}
+.welcome h1 span {
+  display: block;
+  color: #697c5d;
+}
+.welcome > p:last-child {
+  color: var(--color-stone-500);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.workspace {
+  width: min(100%, 740px);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.prompt {
+  padding: 22px;
+  border-radius: 18px;
+  gap: 12px;
+  box-shadow: 0 5px 20px #244a3410;
+}
+.prompt h2 {
+  font-size: 16px;
+}
+.prompt textarea {
+  border: 0;
+  padding: 8px 0;
+  box-shadow: none;
+  font-size: 15px;
+  min-height: 84px;
+  resize: vertical;
+}
+.prompt > button {
+  justify-self: end;
+}
+.examples {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+.examples > h2,
+.examples > p {
+  grid-column: 1/-1;
+  font-size: 13px;
+}
+.examples > h2 {
+  font-size: 15px;
+}
+.examples > button {
+  background: #ffffffb8;
+  border: 1px solid var(--ui-rule);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.examples > button strong {
+  font-size: 14px;
+}
+.examples > button span:last-child {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-stone-500);
+}
+.examples > button:hover {
+  border-color: #94a986;
+  background: white;
+}
+.suggestionIcon {
+  color: #6b8552;
+  font-size: 21px;
+}
+.boundary {
+  width: min(100%, 740px);
+  margin-inline: auto;
+  border: 0;
+  font-size: 13px;
+  padding: 0;
+}
+.answer,
+.summary {
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+}
+@media (max-width: 640px) {
+  .welcome {
+    padding-top: 10px;
+  }
+  .examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .examples > button {
+    padding: 16px;
+  }
+  .prompt {
+    padding: 18px;
+  }
+  .context {
+    font-size: 12px;
+  }
+}
+
+/* Keep the welcome composer close to the approved proportions, with a readable label/hint. */
+.prompt {
+  position: relative;
+}
+.prompt textarea {
+  min-height: 64px;
+}
+.prompt > button {
+  position: absolute;
+  bottom: 20px;
+  right: 22px;
+}
+.prompt :global(#question-hint) {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-right: 120px;
+}
+
+@media (max-width: 640px) {
+  .prompt > button {
+    right: 18px;
+    bottom: 18px;
+  }
+  .prompt :global(#question-hint) {
+    padding-right: 110px;
+  }
+}

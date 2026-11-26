@@ -1,0 +1,256 @@
+.workspace {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.section {
+  min-width: 0;
+  padding: 24px 0;
+  border-top: 1px solid var(--color-stone-200);
+}
+.section > h2,
+.section > div > h2 {
+  font-size: 18px;
+}
+.register {
+  min-width: 0;
+  background: white;
+  border-block: 1px solid var(--color-stone-200);
+  padding: 24px;
+}
+.balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.balanceValue {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 16px;
+  padding: 16px 0;
+  border-block: 1px solid var(--color-stone-200);
+}
+.metrics dd {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.forms {
+  display: grid;
+  gap: 20px;
+  max-width: 1040px;
+}
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.formGrid > *,
+.fields > *,
+.toolbar > *,
+.componentRow > * {
+  min-width: 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.componentRow {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  border-top: 1px solid var(--color-stone-200);
+  padding-top: 12px;
+}
+.full {
+  grid-column: 1 / -1;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+  padding-bottom: 16px;
+}
+.toolbar input,
+.toolbar select {
+  max-width: 100%;
+}
+.identity {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.secondary {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-stone-600);
+}
+.note {
+  color: var(--color-stone-600);
+  font-size: 13px;
+  max-width: 85ch;
+}
+.history {
+  display: grid;
+  gap: 0;
+}
+.history > li {
+  padding: 16px 0;
+  border-top: 1px solid var(--color-stone-200);
+  overflow-wrap: anywhere;
+}
+.reportStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 16px;
+  padding: 16px 0;
+  border-block: 1px solid var(--color-stone-200);
+}
+.stat {
+  min-width: 0;
+}
+.stat > p:last-child {
+  font-size: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1024px) {
+  .formGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .componentRow {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .register {
+    padding: 16px;
+  }
+  .formGrid,
+  .fields,
+  .componentRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .componentRow > * {
+    grid-column: auto;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .toolbar > *,
+  .toolbar label {
+    width: 100%;
+  }
+  .toolbar input,
+  .toolbar select {
+    width: 100%;
+  }
+  .balance {
+    display: grid;
+  }
+  .balance > div {
+    text-align: left;
+  }
+}
+
+@media (max-width: 600px) {
+  .accounts table,
+  .accounts tbody,
+  .accounts tr,
+  .accounts td,
+  .accounts caption {
+    display: block;
+    width: 100%;
+  }
+  .accounts thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .accounts tr {
+    padding: 16px;
+  }
+  .accounts td {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+    border: 0;
+  }
+  .accounts td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--color-stone-600);
+  }
+  .accounts td > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Preserve decimal groups while allowing large amounts to wrap at grouping spaces. */
+.money {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Bosque family composition. */
+
+.register {
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+}
+.section {
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+  padding: 24px;
+}
+.metrics,
+.reportStats {
+  border: 0;
+  padding: 0;
+}
+.metrics > div,
+.stat {
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 14px;
+  padding: 20px;
+}
+.metrics dt {
+  color: var(--color-stone-600);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.metrics dd {
+  font-size: 22px;
+  font-weight: 650;
+}
+.toolbar {
+  padding: 18px;
+  border: 1px solid var(--ui-rule);
+  background: white;
+  border-radius: 14px;
+}
+@media (max-width: 600px) {
+  .section {
+    padding: 16px;
+  }
+}

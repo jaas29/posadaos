@@ -1,0 +1,93 @@
+[
+  {
+    "key": "checkin",
+    "topic": "checkin",
+    "label": "Hora de entrada",
+    "es": "La entrada (check-in) es a partir de las 15:00. Si llegan antes, guardamos el equipaje sin costo y la habitación se entrega en cuanto esté lista.",
+    "en": "Check-in is from 15:00 (3 p.m.). If you arrive earlier we store your luggage free of charge and hand over the room as soon as it is ready."
+  },
+  {
+    "key": "checkout",
+    "topic": "checkout",
+    "label": "Hora de salida",
+    "es": "La salida (check-out) es hasta las 11:00. La salida tardía depende de la ocupación y se confirma en recepción el mismo día.",
+    "en": "Check-out is until 11:00 (11 a.m.). Late check-out depends on occupancy and is confirmed at reception on the same day."
+  },
+  {
+    "key": "parking",
+    "topic": "parking",
+    "label": "Parqueo",
+    "es": "Tenemos parqueo gratuito dentro de la propiedad, sin necesidad de reservarlo.",
+    "en": "We have free on-site parking; no reservation is needed."
+  },
+  {
+    "key": "pets",
+    "topic": "pets",
+    "label": "Mascotas",
+    "es": "No se admiten mascotas, con excepción de perros de asistencia.",
+    "en": "Pets are not allowed, except assistance dogs."
+  },
+  {
+    "key": "breakfast",
+    "topic": "breakfast",
+    "label": "Desayuno",
+    "es": "El desayuno típico está incluido y se sirve de 6:30 a 9:30.",
+    "en": "A traditional breakfast is included and served from 6:30 to 9:30."
+  },
+  {
+    "key": "wifi",
+    "topic": "wifi",
+    "label": "Wi-Fi",
+    "es": "El Wi-Fi es gratuito en las habitaciones y áreas comunes.",
+    "en": "Wi-Fi is free in rooms and common areas."
+  },
+  {
+    "key": "tours",
+    "topic": "tours",
+    "label": "Tours",
+    "es": "Recepción puede coordinar tours al Parque del Mirador, puentes colgantes y aguas termales con operadores locales. El precio y el horario los confirma el operador antes de reservar.",
+    "en": "Reception can arrange tours to Mirador Park, the hanging bridges and hot springs with local operators. The operator confirms price and schedule before booking."
+  },
+  {
+    "key": "transport",
+    "topic": "transport",
+    "label": "Transporte",
+    "es": "Podemos coordinar transporte privado desde los aeropuertos Sierra Clara y Valle Azul con un proveedor externo; la tarifa se confirma con el proveedor según la fecha y el número de personas.",
+    "en": "We can arrange private transport from Sierra Clara and Valle Azul airports with an outside provider; the fare is confirmed with the provider for your date and group size."
+  },
+  {
+    "key": "cancellation",
+    "topic": "cancellation",
+    "label": "Política de cancelación",
+    "es": "Las reservas directas se pueden cancelar sin cargo hasta 72 horas antes de la llegada; después se cobra la primera noche. Las reservas de Booking.com o Expedia siguen la política de esa plataforma.",
+    "en": "Direct bookings can be cancelled free of charge up to 72 hours before arrival; after that the first night is charged. Booking.com or Expedia bookings follow that platform's policy."
+  },
+  {
+    "key": "payment",
+    "topic": "payment",
+    "label": "Formas de pago",
+    "es": "Aceptamos tarjeta de crédito o débito y efectivo en recepción.",
+    "en": "We accept credit or debit cards and cash at reception."
+  },
+  {
+    "key": "location",
+    "topic": "location",
+    "label": "Ubicación",
+    "es": "El hotel está a 6 km del centro de Volcán, camino al mirador; enviamos la ubicación exacta por mensaje al confirmar la reserva.",
+    "en": "The hotel is 6 km from downtown Volcán, on the road to the lookout; we send the exact location by message when the booking is confirmed."
+  },
+  {
+    "key": "children",
+    "topic": "children",
+    "label": "Niños",
+    "es": "Los niños son bienvenidos. Hay cunas disponibles bajo solicitud, sujetas a disponibilidad.",
+    "en": "Children are welcome. Cribs are available on request, subject to availability."
+  },
+  {
+    "key": "complaints",
+    "topic": "complaints",
+    "label": "Quejas y atención",
+    "es": "Recepción atiende las 24 horas; la gerencia da seguimiento personal a cada queja.",
+    "en": "Reception is open 24 hours; management personally follows up on every complaint."
+  }
+]

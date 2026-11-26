@@ -1,0 +1,215 @@
+.page {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+}
+.index {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+}
+.index p {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 12px 8px;
+  color: var(--color-stone-600);
+}
+.index a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-left: 3px solid transparent;
+  overflow-wrap: anywhere;
+}
+.index a:hover {
+  background: var(--color-stone-100);
+}
+.index a[aria-current] {
+  border-color: var(--color-brand-700);
+  color: var(--color-brand-700);
+  background: var(--color-brand-50);
+  font-weight: 600;
+}
+.content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.heading {
+  border-top: 1px solid var(--color-stone-200);
+  padding-block: 24px;
+}
+.heading h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.heading > div {
+  font-size: 14px;
+  color: var(--color-stone-600);
+  max-width: 78ch;
+}
+.section {
+  padding-block: 24px;
+  border-top: 1px solid var(--color-stone-200);
+  min-width: 0;
+}
+.section > h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.section > * + * {
+  margin-top: 16px;
+}
+.values > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--color-stone-200);
+}
+.values dt {
+  color: var(--color-stone-600);
+}
+.values dd {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.edit {
+  border-top: 1px solid var(--color-stone-200);
+}
+.edit > summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 12px;
+  color: var(--color-brand-700);
+  font-weight: 600;
+}
+.edit > div {
+  background: white;
+  padding: 20px;
+  border: 1px solid var(--color-stone-200);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.form > div {
+  min-width: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-stone-200);
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 176px minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid var(--color-stone-200);
+  }
+  .index p {
+    grid-column: 1 / -1;
+  }
+  .heading {
+    padding-block: 20px;
+  }
+  .values > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .edit > div {
+    padding: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Keep factual registers readable; their shared regions own narrow overflow. */
+.content table {
+  min-width: 560px;
+}
+.content td,
+.content th {
+  overflow-wrap: normal;
+}
+.content td button {
+  white-space: nowrap;
+}
+.content td form > div:last-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Bosque family composition. */
+
+.layout {
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
+}
+.index {
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+  padding: 16px 8px;
+}
+.index a {
+  border-radius: 9px;
+  font-size: 14px;
+}
+.heading {
+  border-top: 0;
+  padding-top: 0;
+}
+.section {
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.edit > div {
+  border-radius: 14px;
+  background: #f7f9f3;
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .index p {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 640px) {
+  .index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .section {
+    padding: 16px;
+  }
+}

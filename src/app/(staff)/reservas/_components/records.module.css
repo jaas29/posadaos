@@ -1,0 +1,188 @@
+.workspace {
+  min-width: 0;
+}
+.workspace h1 {
+  overflow-wrap: anywhere;
+}
+.workspace :is(p, dd, a, li) {
+  overflow-wrap: anywhere;
+}
+.surface {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 8px;
+  padding: 24px;
+}
+.section {
+  min-width: 0;
+  border-top: 1px solid var(--ui-rule);
+  padding: 24px 0;
+}
+.section h2,
+.surface h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  padding: 8px 0 24px;
+}
+.stripItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+.stripItem > ol {
+  flex: 0 0 auto;
+  max-width: 45%;
+}
+.stripItem > div {
+  min-width: 0;
+}
+.rail {
+  align-self: start;
+  min-width: 0;
+}
+.rail > * + * {
+  border-top: 1px solid var(--ui-rule);
+  padding-top: 24px;
+  margin-top: 24px;
+}
+.form {
+  min-width: 0;
+}
+.form fieldset {
+  min-width: 0;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  padding: 24px 0;
+  background: transparent;
+}
+.form legend {
+  font-size: 18px;
+  padding: 0 8px 0 0;
+}
+.form input,
+.form select,
+.form textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.form :global(.ui-form-actions) {
+  margin-top: 24px;
+}
+.review {
+  border-top: 2px solid var(--color-brand-600);
+  background: white;
+  padding: 24px;
+}
+.formGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 32px;
+}
+.summary {
+  align-self: start;
+  border-left: 1px solid var(--ui-rule);
+  padding-left: 24px;
+}
+.summary h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.summary li + li {
+  margin-top: 16px;
+}
+.directory input {
+  width: min(100%, 28rem);
+}
+.directory label {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.directory table {
+  table-layout: fixed;
+}
+.directory td,
+.directory th {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1099px) {
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    border-left: 0;
+    border-top: 1px solid var(--ui-rule);
+    padding: 24px 0 0;
+  }
+}
+@media (max-width: 639px) {
+  .surface,
+  .review {
+    padding: 16px;
+  }
+  .form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strip {
+    display: grid;
+  }
+  .directory table {
+    min-width: 0;
+  }
+  .directory th,
+  .directory td {
+    padding: 12px 8px;
+  }
+}
+
+.workspace dd {
+  min-width: 0;
+}
+
+/* Bosque family composition. */
+
+.surface,
+.review {
+  border-radius: 16px;
+  border: 1px solid var(--ui-rule);
+}
+.section {
+  margin-top: 20px;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+}
+.form {
+  background: white;
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+  padding: 24px;
+}
+.form .section {
+  background: transparent;
+  padding-inline: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.summary {
+  border: 1px solid #dce5d3;
+  background: #f0f4ea;
+  border-radius: 16px;
+  padding: 22px;
+}
+@media (max-width: 640px) {
+  .form,
+  .section,
+  .summary {
+    padding: 16px;
+  }
+}

@@ -1,0 +1,197 @@
+.workspace {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.section {
+  border-top: 1px solid var(--color-stone-200, #dddcd5);
+  padding: 24px 0;
+  min-width: 0;
+}
+.section h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.facts {
+  display: grid;
+  gap: 0;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #dddcd5;
+}
+.facts dt {
+  color: #62665f;
+}
+.facts dd {
+  overflow-wrap: anywhere;
+}
+.context {
+  padding: 24px;
+  background: white;
+  border: 1px solid #dddcd5;
+  border-radius: 8px;
+  align-self: start;
+  min-width: 0;
+}
+.context .facts > div {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+.register th,
+.register td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.register th {
+  overflow-wrap: normal;
+}
+.register td small {
+  display: block;
+  margin-top: 4px;
+  color: #62665f;
+  font-size: 13px;
+}
+.agenda {
+  border-top: 1px solid #dddcd5;
+}
+.agenda > li {
+  padding: 24px 0;
+  border-bottom: 1px solid #dddcd5;
+  break-inside: avoid;
+}
+.form {
+  min-width: 0;
+}
+.form fieldset {
+  border: 0;
+  border-top: 1px solid #dddcd5;
+  border-radius: 0;
+  background: transparent;
+  padding: 24px 0;
+}
+.form legend {
+  padding: 0 12px 0 0;
+  font-size: 18px;
+}
+.form input,
+.form select,
+.form textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.form label {
+  max-width: 100%;
+}
+.form button {
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  .facts > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .context {
+    padding: 16px;
+  }
+  .register :global(.ui-table-scroll) {
+    overflow: visible;
+  }
+  .register table,
+  .register tbody,
+  .register tr,
+  .register td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .register caption {
+    display: block;
+    width: 100%;
+  }
+  .register thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .register tr {
+    padding: 16px 0;
+    border-bottom: 1px solid #dddcd5;
+  }
+  .register td {
+    border: 0;
+    padding: 6px 12px;
+  }
+  .register td::before {
+    content: attr(data-label);
+    display: block;
+    color: #62665f;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .form input,
+  .form select {
+    width: 100%;
+  }
+}
+@media print {
+  .workspace {
+    max-width: none;
+  }
+  .workspace[data-experience-itinerary] {
+    padding: 12mm;
+    background: white;
+  }
+  .agenda > li {
+    padding: 16px 0;
+  }
+  .section {
+    padding: 16px 0;
+  }
+}
+
+/* Bosque family composition. */
+
+@media screen {
+  .section {
+    border: 1px solid var(--ui-rule);
+    border-radius: 16px;
+    padding: 24px;
+    background: white;
+    margin-top: 20px;
+  }
+  .context {
+    border-color: #dce5d3;
+    background: #f0f4ea;
+    border-radius: 16px;
+  }
+  .form {
+    background: white;
+    border: 1px solid var(--ui-rule);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .agenda {
+    border: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .agenda > li {
+    border: 1px solid var(--ui-rule);
+    border-radius: 14px;
+    padding: 22px;
+    background: white;
+  }
+}
+@media screen and (max-width: 640px) {
+  .section,
+  .form {
+    padding: 16px;
+  }
+}
