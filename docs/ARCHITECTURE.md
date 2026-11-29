@@ -38,6 +38,8 @@ A reservation can contain multiple stay items. A stay item commits one unit of a
 
 ## External processing
 
+On a hosted installation, [Supabase Cron can trigger a signed worker tick](DEPLOY.md#11-online-worker). The tick and the long-running worker share the same durable queue and adapter contracts. The tick admits one installation-wide batch at a time and leaves longer provider reconciliation to a separate run.
+
 Normalize provider input behind adapters and keep stable source references. Receivers verify signatures or the documented authentication mechanism, resolve the configured account, persist event identity and acknowledge according to the provider contract. When a business change creates outbound work, enqueue it in the same database transaction. Workers lease jobs, use bounded retries and expose exhausted or unknown outcomes. Reconcile ambiguous sends before retrying and avoid publishing stale inventory revisions.
 
 File uploads use private staging and bounded retention. Preserve source hashes, explicit room mappings, per-row issues, applied revisions and reconciliation lineage. Import reads and writes are scoped to the active property. See [deployment](DEPLOY.md) and [integrations](INTEGRATIONS.md) for operational boundaries.

@@ -4,6 +4,7 @@ import { useId, useRef } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { Button } from "./button";
+import { useHydrated } from "./use-hydrated";
 
 /** Native modal provides focus trapping, Escape and an inert background. Full pages remain links. */
 export function DetailPanel<T extends string>({
@@ -18,6 +19,7 @@ export function DetailPanel<T extends string>({
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useId();
+  const ready = useHydrated();
   return (
     <>
       <button
@@ -25,6 +27,7 @@ export function DetailPanel<T extends string>({
         type="button"
         className="rounded px-2 py-1 text-sm text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2"
         aria-haspopup="dialog"
+        disabled={!ready}
         onClick={() => dialog.current?.showModal()}
       >
         <span className="sr-only">{title}: </span>Vista rápida

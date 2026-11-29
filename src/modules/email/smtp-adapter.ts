@@ -8,14 +8,20 @@
 import nodemailer from "nodemailer";
 import { z } from "zod";
 import type { DispatchedJob, HandlerOutcome, OutboundAdapter } from "@/modules/channels";
-import { EMAIL_PROVIDER, EMAIL_SEND_KIND, type EmailMode, type SmtpSettings } from "./config";
+import {
+  EMAIL_PROVIDER,
+  EMAIL_SEND_KIND,
+  emailSenderAllowed,
+  type EmailMode,
+  type SmtpSettings,
+} from "./config";
 
 const messageIdSchema = z.string().regex(/^<[^<>\s]{1,296}@[^<>\s]{1,296}>$/);
 
 /** The normalized job payload written by request_send (see the P11 migration). */
 export const emailJobSchema = z.object({
   message_id: z.uuid(),
-  thread_id: z.uuid(),
+  thread_id: z.uuid().optional(),
   mode: z.enum(["local", "sandbox", "live"]),
   from: z.object({ address: z.email(), name: z.string().max(200).nullable() }),
   to: z.email(),
@@ -90,6 +96,7 @@ export function classifySmtpError(error: unknown): HandlerOutcome {
   const command = typeof e.command === "string" ? e.command.toUpperCase() : "";
   const dataPhase = command === "DATA" || command === "DATA_END" || command.startsWith("BDAT");
 
+  if (code === "GMAIL_FROM_MISMATCH") return { kind: "terminal", code: "gmail_from_mismatch" };
   if (code === "EAUTH") return { kind: "terminal", code: "smtp_auth_failed" };
   if (response !== null && response >= 500) {
     if (dataPhase) return { kind: "terminal", code: "smtp_message_rejected" };
@@ -111,7 +118,7 @@ export function classifySmtpError(error: unknown): HandlerOutcome {
 }
 
 export function createSmtpTransport(smtp: SmtpSettings): MailTransport {
-  return nodemailer.createTransport({
+  const transport = nodemailer.createTransport({
     host: smtp.host,
     port: smtp.port,
     secure: smtp.secure,
@@ -123,6 +130,14 @@ export function createSmtpTransport(smtp: SmtpSettings): MailTransport {
     disableFileAccess: true,
     disableUrlAccess: true,
   }) as unknown as MailTransport;
+  return {
+    async sendMail(mail) {
+      if (!emailSenderAllowed(smtp, mail.from.address)) {
+        throw Object.assign(new Error("Gmail sender mismatch"), { code: "GMAIL_FROM_MISMATCH" });
+      }
+      return transport.sendMail(mail);
+    },
+  };
 }
 
 export interface EmailAdapterOptions {

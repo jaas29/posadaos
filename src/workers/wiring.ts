@@ -23,6 +23,11 @@ import {
 import { resolvePaymentProvider, type PaymentConfig } from "@/modules/payments";
 import { createOtaInboundHandlers, type OtaConnector } from "@/modules/channels/ota";
 import { createNestizInboundHandlers } from "@/modules/channels/nestiz";
+import { AIOSELL_PROVIDER } from "@/modules/channels/aiosell/config";
+import {
+  AIOSELL_BOOKING_KIND,
+  createAiosellInboundHandler,
+} from "@/modules/channels/aiosell/inbound";
 import type { OutboundAdapter } from "@/modules/channels";
 
 export interface WorkerWiring {
@@ -48,6 +53,7 @@ export function workerWiring(input: {
   otaConnectors?: readonly OtaConnector[];
   /** Nestiz adapter (test mode only); omitted = Nestiz jobs park as unconfigured. */
   nestizAdapter?: OutboundAdapter | null;
+  aiosellAdapter?: OutboundAdapter | null;
 }): WorkerWiring {
   const { email, sql, whatsapp } = input;
   const payment = input.payments ? resolvePaymentProvider(input.payments, sql) : null;
@@ -87,6 +93,9 @@ export function workerWiring(input: {
         // Nestiz booking items are only queued by a configured sync/webhook; the handler
         // drains queued items even if the configuration is later removed.
         ...createNestizInboundHandlers(sql),
+        ...(input.aiosellAdapter
+          ? { [AIOSELL_BOOKING_KIND]: createAiosellInboundHandler(sql) }
+          : {}),
       }
     : {};
   // OTA accounts are data (channel_accounts); outbound OTA jobs are only ever enqueued by SQL
@@ -96,6 +105,7 @@ export function workerWiring(input: {
     ota.map((c) => [c.provider as string, c.adapter]),
   );
   if (input.nestizAdapter) otaAdapters.set("nestiz", input.nestizAdapter);
+  if (input.aiosellAdapter) otaAdapters.set(AIOSELL_PROVIDER, input.aiosellAdapter);
   const emailSummary =
     email.state === "configured"
       ? `correo=${email.mode}`
@@ -123,6 +133,6 @@ export function workerWiring(input: {
       },
     },
     inboundHandlers,
-    summary: `${emailSummary}; ${whatsappSummary}; ${paymentSummary}; ${otaSummary}`,
+    summary: `${emailSummary}; ${whatsappSummary}; ${paymentSummary}; ${otaSummary}; aiosell=${input.aiosellAdapter ? "sandbox compartido" : "no configurado"}`,
   };
 }

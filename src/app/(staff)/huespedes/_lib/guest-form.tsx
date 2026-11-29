@@ -4,6 +4,7 @@ import { RecordOutcome } from "../../reservas/_components/record-outcome";
 import Link from "next/link";
 import styles from "../../reservas/_components/records.module.css";
 import { useState } from "react";
+import { useHydrated } from "@/ui/use-hydrated";
 import { Button, buttonClass } from "@/ui/button";
 import { Field, Input, Textarea } from "@/ui/field";
 import { OutcomeAlert } from "../../reservas/_lib/outcome-alert";
@@ -40,6 +41,7 @@ export function GuestForm({
     { status: "idle" },
   );
   const [expectedRevision, setExpectedRevision] = useState(revision ?? 1);
+  const ready = useHydrated();
   const v = state.values;
   const [review, setReview] = useState(initial);
   const labels: Record<keyof GuestFormValues, string> = {
@@ -81,7 +83,7 @@ export function GuestForm({
           onAdoptRevision={setExpectedRevision}
         />
       </RecordOutcome>
-      <fieldset className="grid grid-cols-1 gap-4">
+      <fieldset disabled={!ready} className="grid grid-cols-1 gap-4">
         <legend className="px-1 text-sm font-semibold">Datos del huésped</legend>
         <Field label="Nombre completo" htmlFor="fullName" error={errorFor("fullName")}>
           <Input
@@ -159,7 +161,7 @@ export function GuestForm({
         </section>
       ) : null}
       <div className="ui-form-actions">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={!ready || pending}>
           {pending ? "Guardando…" : mode === "create" ? "Crear huésped" : "Guardar cambios"}
         </Button>
         <Link href={cancelHref as never} className={buttonClass("ghost")}>

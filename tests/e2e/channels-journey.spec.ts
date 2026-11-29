@@ -118,6 +118,9 @@ test("owner sees needs-access, parked work, conflicts and uses retry/resume", as
     .getByRole("link", { name: "Canales" })
     .click();
   await expect(page.getByRole("heading", { name: "Canales de venta" })).toBeVisible();
+  const worker = page.getByTestId("online-worker");
+  await expect(worker).toContainText("Último lote completado");
+  await expect(worker).toContainText("Trabajos en cola o en curso");
   for (const provider of ["booking", "expedia"]) {
     await expect(page.getByTestId(`channel-card-${provider}`)).toContainText("Pendiente de acceso");
   }

@@ -8,7 +8,7 @@ import { Alert } from "@/ui/alert";
 import { RecordHeader, SectionNav, DataTableFrame, StateLabel } from "@/ui/workspace";
 import { StayStrip } from "../_components/stay-strip";
 import styles from "../_components/records.module.css";
-import { buttonClass } from "@/ui/button";
+import { Button, buttonClass } from "@/ui/button";
 import { ReservationSummaryPanel } from "../../asistente/_lib/panels";
 import { getAssistantAvailability } from "../../asistente/_lib/services";
 import { requireStaff } from "../../staff-context";
@@ -17,6 +17,7 @@ import { missingCapabilities } from "../_lib/form-state";
 import { loadRoomTypes } from "../_lib/load";
 import { roomLookup, SegmentList } from "../_lib/segment-list";
 import { currentSegments } from "../_lib/segments";
+import { confirmWebBooking } from "./direct-booking-actions";
 
 export const metadata: Metadata = { title: "Reserva" };
 
@@ -31,6 +32,7 @@ const RESULT_MESSAGES: Record<string, string> = {
     "Reserva cancelada. No se emitió ningún reembolso; gestione cualquier devolución por separado.",
   asignada: "Asignación de habitación guardada.",
   repetida: "Esta solicitud ya se había guardado; no se aplicó dos veces.",
+  confirmada: "Reserva web confirmada.",
 };
 
 export default async function ReservationPage({
@@ -79,6 +81,11 @@ export default async function ReservationPage({
       {resultado && RESULT_MESSAGES[resultado] ? (
         <Alert tone={resultado === "repetida" ? "info" : "success"}>
           <span data-testid="mutation-result">{RESULT_MESSAGES[resultado]}</span>
+        </Alert>
+      ) : null}
+      {resultado === "confirmacion-pendiente" ? (
+        <Alert tone="error">
+          No se pudo confirmar la reserva web. Revise el estado actual e intente de nuevo.
         </Alert>
       ) : null}
       <RecordHeader
@@ -132,6 +139,11 @@ export default async function ReservationPage({
         <div className="min-w-0">
           {editable ? (
             <nav aria-label="Acciones de la reserva" className="flex flex-wrap gap-2">
+              {r.source === "direct_web" && r.status === "pending" ? (
+                <form action={confirmWebBooking.bind(null, r.id, r.revision)}>
+                  <Button type="submit">Confirmar reserva web</Button>
+                </form>
+              ) : null}
               {/* The reservation module only changes/cancels bookings before check-in. */}
               {r.status !== "in_house" ? (
                 <>

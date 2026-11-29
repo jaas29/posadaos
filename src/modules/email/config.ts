@@ -1,17 +1,23 @@
 // E-mail channel configuration (P11). Provider-neutral: any SMTP submission service can send,
-// and any provider that can POST a signed, normalized JSON event can deliver replies. No
-// provider has been chosen, so the default is "unconfigured", never a pretend success.
+// and any provider that can POST a signed, normalized JSON event can deliver replies.
+// The channel stays unconfigured until its server settings are supplied.
 //
 // Modes are visibly distinct:
 //   local   — SMTP on a loopback host (the local mail catcher); nothing leaves the machine.
 //   sandbox — a provider's test environment; not allowed when POSADA_ENV_MODE=live.
 //   live    — real delivery; only with POSADA_ENV_MODE=live and TLS required.
 // Demo installations (POSADA_DEMO_MODE=1) are always unconfigured for e-mail.
+import { z } from "zod";
 import { outboundProvidersDisabled } from "@/platform/demo-mode";
 
 export const EMAIL_PROVIDER = "email";
 export const EMAIL_SEND_KIND = "message.send";
 export const EMAIL_RECEIVED_KIND = "email.received";
+export const GMAIL_SMTP_HOST = "smtp.gmail.com";
+export const GMAIL_FROM_MISMATCH =
+  "El remitente debe coincidir con la cuenta de Gmail configurada o con un alias verificado en Gmail y autorizado en el servidor.";
+export const EMAIL_DAILY_CAP_TEXT =
+  "Este hotel alcanzó el límite de 100 correos en 24 horas. Los envíos pendientes reservan un cupo. Revise la cola o espere a que se libere un cupo.";
 
 export const EMAIL_MODES = ["local", "sandbox", "live"] as const;
 export type EmailMode = (typeof EMAIL_MODES)[number];
@@ -29,6 +35,7 @@ export interface SmtpSettings {
   secure: boolean;
   requireTls: boolean;
   auth: { user: string; pass: string } | null;
+  gmailSenders?: readonly string[];
 }
 
 export type EmailUnconfiguredReason = "not_set" | "invalid" | "demo_mode";
@@ -79,7 +86,7 @@ export function readEmailConfig(
     return unconfigured("invalid", "POSADA_EMAIL_ACCOUNT_REF falta o no es válido");
   }
 
-  const host = env.POSADA_EMAIL_SMTP_HOST?.trim() ?? "";
+  const host = env.POSADA_EMAIL_SMTP_HOST?.trim().toLowerCase() ?? "";
   const port = Number(env.POSADA_EMAIL_SMTP_PORT);
   if (!host || !Number.isInteger(port) || port < 1 || port > 65535) {
     return unconfigured("invalid", "faltan POSADA_EMAIL_SMTP_HOST o POSADA_EMAIL_SMTP_PORT");
@@ -89,8 +96,8 @@ export function readEmailConfig(
     return unconfigured("invalid", "POSADA_EMAIL_SMTP_SECURE debe ser true o false");
   }
   const secure = secureRaw === "true";
-  const user = env.POSADA_EMAIL_SMTP_USER ?? "";
-  const pass = env.POSADA_EMAIL_SMTP_PASSWORD ?? "";
+  const user = env.POSADA_EMAIL_SMTP_USER?.trim() ?? "";
+  let pass = env.POSADA_EMAIL_SMTP_PASSWORD ?? "";
   if (Boolean(user) !== Boolean(pass)) {
     return unconfigured("invalid", "defina usuario y contraseña SMTP juntos");
   }
@@ -108,6 +115,37 @@ export function readEmailConfig(
   }
   if (mode === "live" && envMode !== "live") {
     return unconfigured("invalid", "el modo live de correo requiere POSADA_ENV_MODE=live");
+  }
+
+  const aliases = env.POSADA_EMAIL_GMAIL_VERIFIED_ALIASES?.trim();
+  const gmail =
+    host === GMAIL_SMTP_HOST ||
+    Boolean(aliases) ||
+    (mode === "live" && /@(gmail|googlemail)\.com$/i.test(user));
+  let gmailSenders: string[] | undefined;
+  if (gmail) {
+    if (host !== GMAIL_SMTP_HOST || mode !== "live") {
+      return unconfigured("invalid", "Gmail requiere smtp.gmail.com y el modo live");
+    }
+    if (!((port === 465 && secure) || (port === 587 && !secure))) {
+      return unconfigured(
+        "invalid",
+        "Gmail requiere puerto 465 con TLS implícito o 587 con STARTTLS",
+      );
+    }
+    pass = pass.replace(/ /g, "");
+    if (!z.email().safeParse(user).success || !/^[a-z0-9]{16}$/i.test(pass)) {
+      return unconfigured(
+        "invalid",
+        "Gmail requiere la dirección completa y una contraseña de aplicación de 16 caracteres",
+      );
+    }
+    gmailSenders = [user, ...(aliases?.split(",").map((alias) => alias.trim()) ?? [])].map(
+      (address) => address.toLowerCase(),
+    );
+    if (!gmailSenders.every((address) => z.email().safeParse(address).success)) {
+      return unconfigured("invalid", "revise los alias de remitente autorizados para Gmail");
+    }
   }
 
   const secret = env.POSADA_EMAIL_INBOUND_SECRET ?? "";
@@ -128,6 +166,7 @@ export function readEmailConfig(
       secure,
       requireTls: mode !== "local" && !secure,
       auth: user ? { user, pass } : null,
+      ...(gmailSenders ? { gmailSenders } : {}),
     },
     inboundSecret: secret || null,
   };
@@ -143,4 +182,8 @@ export function emailDispatch(config: EmailChannelConfig): EmailDispatch | null 
   return config.state === "configured"
     ? { accountRef: config.accountRef, mode: config.mode }
     : null;
+}
+
+export function emailSenderAllowed(smtp: SmtpSettings, address: string): boolean {
+  return !smtp.gmailSenders || smtp.gmailSenders.includes(address.trim().toLowerCase());
 }

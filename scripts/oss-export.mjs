@@ -46,6 +46,13 @@ function lines(value) {
 
 function parsePolicies(root, head) {
   const allowlist = git(root, ["show", `${head}:oss/allowlist.txt`]);
+  const versionPath = "oss/package-version.txt";
+  const version = git(root, ["ls-tree", "--name-only", head, "--", versionPath])
+    ? git(root, ["show", `${head}:${versionPath}`]).trim()
+    : undefined;
+  if (version !== undefined && !/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/u.test(version)) {
+    throw new Error(`Expected a release version in ${versionPath}.`);
+  }
   const patterns = lines(git(root, ["show", `${head}:oss/scan-patterns.txt`])).map(
     ({ text, number }) => {
       try {
@@ -61,18 +68,38 @@ function parsePolicies(root, head) {
 
   const exceptions = new Map();
   const rawExceptions = git(root, ["ls-tree", "--name-only", head, "--", "oss/scan-allow.txt"]);
-  if (!rawExceptions) return { allowlist, patterns, exceptions };
+  if (!rawExceptions) return { allowlist, patterns, exceptions, version };
   for (const { text, number } of lines(git(root, ["show", `${head}:oss/scan-allow.txt`]))) {
     const separator = text.indexOf(":");
     const path = text.slice(0, separator);
     const rule = patterns.find(({ text: pattern }) => text.startsWith(`${path}:${pattern}:`));
-    if (separator < 1 || !rule || !text.slice(separator + rule.text.length + 2).trim()) {
+    const note = rule ? text.slice(separator + rule.text.length + 2) : "";
+    if (separator < 1 || !rule || !note.trim()) {
       throw new Error(`Expected path:regex:reason at oss/scan-allow.txt:${number}.`);
     }
-    if (!exceptions.has(path)) exceptions.set(path, new Set());
-    exceptions.get(path).add(rule.number);
+    if (!exceptions.has(path)) exceptions.set(path, new Map());
+    const fileRules = exceptions.get(path);
+    if (!note.startsWith("literal=")) {
+      fileRules.set(rule.number, null);
+      continue;
+    }
+    const [literalJson, reason] = note.slice("literal=".length).split("\t", 2);
+    let literal;
+    try {
+      literal = JSON.parse(literalJson);
+      if (
+        typeof literal !== "string" ||
+        !reason?.trim() ||
+        !Array.from(literal.matchAll(rule.regex)).some(([match]) => match === literal)
+      )
+        throw new Error();
+    } catch {
+      throw new Error(`Expected literal=<JSON string><tab>reason at oss/scan-allow.txt:${number}.`);
+    }
+    if (!fileRules.has(rule.number)) fileRules.set(rule.number, new Set());
+    fileRules.get(rule.number)?.add(literal.normalize("NFC").toLowerCase());
   }
-  return { allowlist, patterns, exceptions };
+  return { allowlist, patterns, exceptions, version };
 }
 
 function matchAllowlist(allowlist, paths) {
@@ -200,8 +227,14 @@ function inspect(entries, { patterns, exceptions }) {
     const report = (text, marker) => {
       const normalizedText = text.normalize("NFC");
       for (const { regex, number } of patterns) {
-        if (!normalizedText.match(regex)) continue;
-        if (marker !== "path" && exceptions.get(path)?.has(number)) continue;
+        const allowed = marker === "path" ? undefined : exceptions.get(path)?.get(number);
+        if (allowed === null) continue;
+        if (
+          !Array.from(normalizedText.matchAll(regex)).some(
+            ([match]) => !allowed?.has(match.toLowerCase()),
+          )
+        )
+          continue;
         console.log(`${displayPath}:${marker}:scan-patterns.txt:${number} [match redacted]`);
         findings++;
       }
@@ -267,7 +300,17 @@ function makeManifest(entries) {
   };
 }
 
-function writeExport(output, entries, values) {
+function applyPackageVersion(entries, version) {
+  if (version === undefined) return;
+  const entry = entries.find(({ path }) => path === "package.json");
+  if (!entry) throw new Error("The release version requires package.json in the export.");
+  const packageJson = JSON.parse(decoder.decode(entry.bytes));
+  packageJson.version = version;
+  entry.bytes = Buffer.from(`${JSON.stringify(packageJson, null, 2)}\n`);
+  entry.source = "release-version";
+}
+
+function writeExport(output, entries, values, version) {
   mkdirSync(dirname(output), { recursive: true });
   const staging = mkdtempSync(join(dirname(output), ".posada-oss-"));
   try {
@@ -286,13 +329,10 @@ function writeExport(output, entries, values) {
         GIT_COMMITTER_NAME: values["author-name"],
         GIT_COMMITTER_EMAIL: values["author-email"],
       };
-      git(
-        staging,
-        ["commit", "--quiet", "--message", "PosadaOS v1.0.0 — initial open-source release"],
-        {
-          env: identity,
-        },
-      );
+      const message = version
+        ? `PosadaOS v${version} open-source release`
+        : "PosadaOS open-source export";
+      git(staging, ["commit", "--quiet", "--message", message], { env: identity });
     }
     renameSync(staging, output);
   } finally {
@@ -320,6 +360,7 @@ function main() {
   const policies = parsePolicies(root, head);
   const entries = planExport(root, head, policies);
   readBlobs(root, entries);
+  applyPackageVersion(entries, policies.version);
   const outputEntries = [...entries, makeManifest(entries)];
   if (inspect(outputEntries, policies)) {
     process.exitCode = 1;
@@ -329,7 +370,7 @@ function main() {
     console.log("Dry run complete. No files written to the output directory.");
     return;
   }
-  writeExport(output, outputEntries, values);
+  writeExport(output, outputEntries, values, policies.version);
   console.log(`Exported ${entries.length} files plus ${manifestPath}.`);
 }
 

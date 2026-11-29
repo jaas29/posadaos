@@ -2,6 +2,9 @@
 import { readFileSync } from "node:fs";
 import pg from "pg";
 import { isLocalDbUrl, localChannelPool } from "./local-db";
+import { SUPABASE_ROOT_CA_2021 } from "./supabase-root-ca";
+
+const SUPABASE_HOST = /(^|\.)supabase\.(com|co)$/;
 
 export class RuntimeConfigurationError extends Error {
   constructor() {
@@ -34,9 +37,13 @@ export function runtimeDbOptions(env: Record<string, string | undefined>) {
     }
     const max = Number(env.POSADA_RUNTIME_DB_POOL_MAX ?? "4");
     if (!Number.isInteger(max) || max < 1 || max > 10) throw new RuntimeConfigurationError();
+    // Supabase signs its database and pooler certificates with its own root CA, which
+    // Node does not trust by default; pin it for Supabase hosts so verification still applies.
     const ca = env.POSADA_RUNTIME_DB_CA_FILE
       ? readFileSync(env.POSADA_RUNTIME_DB_CA_FILE, "utf8")
-      : undefined;
+      : SUPABASE_HOST.test(url.hostname)
+        ? SUPABASE_ROOT_CA_2021
+        : undefined;
     return {
       connectionString: url.href,
       ssl: { rejectUnauthorized: true as const, ...(ca ? { ca } : {}) },

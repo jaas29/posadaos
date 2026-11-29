@@ -1,14 +1,54 @@
 import { mkdirSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { addDays, localToday } from "../../src/contracts/dates";
 
 const evidence = "docs/design/redesign-2026-11-15/implementation/RD03";
 const guest = "María Fernanda Rodríguez Villalobos — Registro ficticio RD03";
 
+// Global setup runs once. Each attempt needs its own inventory dates.
+function recordsDate(testInfo: TestInfo, offset: number) {
+  const attempt = testInfo.repeatEachIndex * (testInfo.project.retries + 1) + testInfo.retry;
+  return addDays(localToday("America/Costa_Rica"), 1450 + attempt * 8 + offset);
+}
+
+test("reservation controls wait for browser hydration", async ({ page }) => {
+  await page.goto("/ingresar");
+  await page.getByLabel("Correo electrónico").fill("recepcion@demo-volcan.test");
+  await page.getByLabel("Contraseña").fill("Demo-Posada-2026");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page).toHaveURL(/\/hoy/);
+
+  let releaseScripts!: () => void;
+  const scripts = new Promise<void>((resolve) => {
+    releaseScripts = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await scripts;
+    await route.continue();
+  });
+  const arrival = page.getByLabel("Llegada");
+  const submit = page.getByRole("button", { name: "Crear reserva" });
+  try {
+    await page.goto("/reservas/nueva", { waitUntil: "commit" });
+    await expect(arrival).toBeVisible();
+    await expect(arrival).toBeDisabled();
+    await expect(submit).toBeDisabled();
+  } finally {
+    releaseScripts();
+  }
+  await expect(arrival).toBeEnabled();
+  await expect(submit).toBeEnabled();
+  const date = addDays(localToday("America/Costa_Rica"), 89);
+  await arrival.fill(date);
+  await expect(page.getByRole("complementary", { name: "Revisión de la reserva" })).toContainText(
+    date,
+  );
+});
+
 test("reservation and guest records retain complete routes, keyboard actions and narrow reflow", async ({
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(120_000);
   mkdirSync(evidence, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -18,7 +58,7 @@ test("reservation and guest records retain complete routes, keyboard actions and
   await page.getByRole("button", { name: "Ingresar" }).click();
   await expect(page).toHaveURL(/\/hoy/);
   await page.goto("/reservas/nueva");
-  const arrival = addDays(localToday("America/Costa_Rica"), 90);
+  const arrival = recordsDate(testInfo, 0);
   await page.getByLabel("Llegada").fill(arrival);
   await page.getByLabel("Salida").fill(addDays(arrival, 3));
   await page.getByLabel("Nombre completo").fill(guest);
@@ -57,10 +97,11 @@ test("reservation and guest records retain complete routes, keyboard actions and
     await page.screenshot({ path: `${evidence}/after-${name}-1366.png`, fullPage: true });
     for (const width of [1024, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        `${name} at ${width}px`,
-      ).toBe(true);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+          message: `${name} at ${width}px`,
+        })
+        .toBeLessThanOrEqual(width);
     }
     await page.screenshot({ path: `${evidence}/after-${name}-320.png`, fullPage: true });
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -68,6 +109,7 @@ test("reservation and guest records retain complete routes, keyboard actions and
   // Native read-only preview: keyboard open, focus within dialog, Escape and return.
   await page.goto(`/reservas?q=${code}`);
   const preview = page.getByRole("button", { name: /Vista rápida/ });
+  await expect(preview).toBeEnabled();
   await preview.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -98,7 +140,7 @@ test("reservation and guest records retain complete routes, keyboard actions and
 
 test("price review rejects a stale quote and retains the guest before accepting the refreshed total", async ({
   page,
-}) => {
+}, testInfo) => {
   const { createDatabaseRateRepository, createRateService } =
     await import("../../src/modules/rates");
   const { signedIn, USERS, TYPES, newKey, adminDb } = await import("../integration/helpers");
@@ -108,12 +150,12 @@ test("price review rejects a stale quote and retains the guest before accepting 
     repository: createDatabaseRateRepository(owner.client, { propertyIsFixture: true }),
     roomTypes: [{ id: TYPES.standard, name: "Estándar", maxOccupancy: 2 }],
   });
-  const from = addDays(localToday("America/Costa_Rica"), 95);
+  const from = recordsDate(testInfo, 4);
   const to = addDays(from, 2);
   const configured = await rates.configurePlan({
     idempotencyKey: newKey("rd03-plan"),
     reason: "Revisión de precio ficticia RD03",
-    code: `RD03${String(Date.now()).slice(-8)}`,
+    code: `RD03${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     name: "Plan ficticio RD03",
     currency: "USD",
     chargesStatus: "configured",
@@ -142,6 +184,8 @@ test("price review rejects a stale quote and retains the guest before accepting 
   await page.getByLabel("Salida").fill(to);
   await page.getByLabel("Plan de tarifas").selectOption(configured.data.ratePlanId);
   await page.getByLabel("Nombre completo").fill("Precio revisado ficticio RD03");
+  await expect(page.getByLabel("Llegada")).toHaveValue(from);
+  await expect(page.getByLabel("Salida")).toHaveValue(to);
   await page.getByRole("button", { name: "Cotizar y revisar total" }).click();
   await expect(page.getByText(/Total aceptado:/)).toContainText("200,00");
   await page.getByLabel("Acepto este total para esta habitación.").check();

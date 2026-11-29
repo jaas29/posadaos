@@ -96,6 +96,7 @@ test("communication workspace: actual history, keyboard draft continuity, reflow
     ).toBeVisible();
     await page.getByLabel("Buscar en esta página").fill("");
     const preview = page.getByRole("button", { name: /Vista rápida/ }).first();
+    await expect(preview).toBeEnabled();
     await preview.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog")).toBeVisible();

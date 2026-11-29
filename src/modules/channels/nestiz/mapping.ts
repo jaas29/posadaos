@@ -51,6 +51,8 @@ export type NestizBooking = z.infer<typeof nestizBookingSchema>;
 export const nestizReservationEventSchema = otaReservationSchema.extend({
   origin: z.string().max(40),
   otaReservationCode: z.string().max(100).nullable(),
+  matchOccupancyKnown: z.literal(false).optional(),
+  matchRoomCountKnown: z.literal(false).optional(),
 });
 export type NestizReservationEvent = z.infer<typeof nestizReservationEventSchema>;
 
@@ -133,6 +135,8 @@ export function bookingToEvent(booking: NestizBooking): NestizReservationEvent |
     notes: (guestNotes ? `${header}\nNota del huésped: ${guestNotes}` : header).slice(0, 4000),
     origin: booking.platform,
     otaReservationCode: code,
+    ...(booking.adults == null || booking.children == null ? { matchOccupancyKnown: false } : {}),
+    ...(booking.rooms == null || booking.rooms > 10 ? { matchRoomCountKnown: false } : {}),
   };
 }
 

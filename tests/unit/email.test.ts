@@ -1,13 +1,15 @@
 // P11 unit checks: e-mail configuration modes, inbound signature/replay window, untrusted
 // content sanitization, threading headers, SMTP error classification, honest capability flags
 // and the messaging send-boundary outcomes. No network, no database.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Actor } from "@/contracts/access";
 import type { DispatchedJob, HandlerContext } from "@/modules/channels";
 import {
   buildMail,
   classifySmtpError,
   createEmailAdapter,
+  createSmtpTransport,
+  emailSenderAllowed,
   emailDeliveryText,
   emailDispatch,
   htmlToText,
@@ -21,6 +23,7 @@ import {
   type EmailJob,
   type MailTransport,
 } from "@/modules/email";
+import { queueEmailTest } from "@/modules/email/test-send";
 import { createMessagingService } from "@/modules/messaging";
 import { emailSourceEventKey } from "@/modules/messaging/email-intake";
 import type { AppSupabaseClient } from "@/platform/supabase/types";
@@ -108,6 +111,94 @@ describe("e-mail configuration modes", () => {
       expect(c.state).toBe("unconfigured");
       expect(JSON.stringify(c)).not.toContain("short-secret-value");
     }
+  });
+});
+
+const GMAIL_ENV = {
+  POSADA_ENV_MODE: "live",
+  POSADA_EMAIL_MODE: "live",
+  POSADA_EMAIL_ACCOUNT_REF: "gmail",
+  POSADA_EMAIL_SMTP_HOST: "smtp.gmail.com",
+  POSADA_EMAIL_SMTP_PORT: "465",
+  POSADA_EMAIL_SMTP_SECURE: "true",
+  POSADA_EMAIL_SMTP_USER: "posadaos.w11.fixture@gmail.com",
+  POSADA_EMAIL_SMTP_PASSWORD: "abcd efgh ijkl mnop",
+};
+
+describe("Gmail SMTP", () => {
+  it("accepts implicit TLS on 465 and requires STARTTLS on 587", () => {
+    expect(readEmailConfig(GMAIL_ENV)).toMatchObject({
+      state: "configured",
+      smtp: { secure: true, requireTls: false, auth: { pass: "abcdefghijklmnop" } },
+    });
+    expect(
+      readEmailConfig({
+        ...GMAIL_ENV,
+        POSADA_EMAIL_SMTP_PORT: "587",
+        POSADA_EMAIL_SMTP_SECURE: "false",
+      }),
+    ).toMatchObject({ state: "configured", smtp: { secure: false, requireTls: true } });
+  });
+
+  it.each([
+    { POSADA_EMAIL_SMTP_HOST: "smtp.example.test" },
+    { POSADA_ENV_MODE: "staging" },
+    { POSADA_EMAIL_SMTP_PORT: "25" },
+    { POSADA_EMAIL_SMTP_SECURE: "false" },
+    { POSADA_EMAIL_SMTP_PORT: "587" },
+    { POSADA_EMAIL_SMTP_PASSWORD: "fictional-secret" },
+    { POSADA_EMAIL_GMAIL_VERIFIED_ALIASES: "invalid-alias" },
+  ])("rejects misconfigured Gmail without leaking credentials (%j)", (override) => {
+    const config = readEmailConfig({ ...GMAIL_ENV, ...override });
+    expect(config).toMatchObject({ state: "unconfigured", reason: "invalid" });
+    expect(JSON.stringify(config)).not.toMatch(/fictional-secret|abcd/);
+  });
+
+  it("pins the sender to the Gmail login or an explicitly configured alias", async () => {
+    const config = readEmailConfig({
+      ...GMAIL_ENV,
+      POSADA_EMAIL_GMAIL_VERIFIED_ALIASES: "recepcion@example.test",
+    });
+    if (config.state !== "configured") throw new Error("Gmail config missing");
+    expect(emailSenderAllowed(config.smtp, "POSADAOS.W11.FIXTURE@gmail.com")).toBe(true);
+    expect(emailSenderAllowed(config.smtp, "recepcion@example.test")).toBe(true);
+    const adapter = createEmailAdapter({
+      mode: config.mode,
+      transport: createSmtpTransport(config.smtp),
+    });
+    const job = { ...JOB, mode: config.mode, from: { address: "otra@example.test", name: null } };
+    expect(await adapter.deliver(dispatched(job), CTX)).toMatchObject({
+      kind: "terminal",
+      code: "gmail_from_mismatch",
+    });
+    expect(emailDeliveryText("gmail_from_mismatch", null)).toContain("El remitente debe coincidir");
+  });
+
+  it("reports a reached property cap as a Spanish validation result", async () => {
+    const maybeSingle = vi.fn(async () => ({
+      data: { address: "posadaos.w11.fixture@gmail.com" },
+      error: null,
+    }));
+    const lookup = { select: vi.fn(() => lookup), eq: vi.fn(() => lookup), maybeSingle };
+    const client = {
+      from: vi.fn(() => lookup),
+      rpc: vi.fn(async () => ({ error: { code: "PT422", details: "email_daily_cap" } })),
+    } as unknown as AppSupabaseClient;
+    const actor = {
+      role: "owner",
+      property: { id: "hotel" },
+      permissions: new Set(["integrations.manage"]),
+    } satisfies Parameters<typeof queueEmailTest>[1];
+    expect(
+      await queueEmailTest(client, actor, readEmailConfig(GMAIL_ENV), {
+        recipient: "",
+        requestId: crypto.randomUUID(),
+      }),
+    ).toMatchObject({
+      status: "validation",
+      code: "email_daily_cap",
+      message: expect.stringContaining("100 correos en 24 horas"),
+    });
   });
 });
 

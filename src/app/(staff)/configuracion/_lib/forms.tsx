@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import styles from "./settings.module.css";
+import { queueEmailTestAction } from "../canales/actions";
 import { Alert } from "@/ui/alert";
 import { Button } from "@/ui/button";
 import { Field, Input, Select, Textarea } from "@/ui/field";
@@ -633,6 +634,7 @@ export function ChannelAccountForm({
     provider: string;
     accountRef: string;
     address: string | null;
+    senderName: string | null;
     enabled: boolean;
   };
   channels: Option[];
@@ -664,7 +666,7 @@ export function ChannelAccountForm({
               name="provider"
               label="Proveedor"
               hint="Ej.: email, whatsapp"
-              fallback={account?.provider ?? ""}
+              fallback={account?.provider ?? "email"}
               maxLength={64}
               required
             />
@@ -688,6 +690,15 @@ export function ChannelAccountForm({
               fallback={account?.address}
               maxLength={320}
             />
+            <TextField
+              state={state}
+              prefix={prefix}
+              name="senderName"
+              label="Nombre del remitente"
+              hint="Opcional para correo. Si lo deja vacío, se usa el nombre de la propiedad."
+              fallback={account?.senderName}
+              maxLength={120}
+            />
           </div>
           {account ? (
             <CheckField
@@ -698,6 +709,41 @@ export function ChannelAccountForm({
               fallback={account.enabled}
             />
           ) : null}
+        </>
+      )}
+    </ConfigForm>
+  );
+}
+
+export function EmailTestForm({
+  sender,
+  initialRequestId,
+}: {
+  sender: string;
+  initialRequestId: string;
+}) {
+  const [requestId] = useState(initialRequestId);
+  return (
+    <ConfigForm
+      action={queueEmailTestAction}
+      label="Correo de prueba"
+      submit="Enviar correo de prueba"
+      pendingLabel="Poniendo en cola…"
+      testId="email-test-form"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="requestId" value={requestId} />
+          <TextField
+            state={state}
+            prefix="correo-prueba"
+            name="recipient"
+            label="Destinatario de la prueba"
+            type="email"
+            fallback={sender}
+            maxLength={320}
+            hint="Use una dirección propia. El envío se procesa en segundo plano."
+          />
         </>
       )}
     </ConfigForm>

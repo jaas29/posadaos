@@ -17,6 +17,7 @@ export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
 export const RESERVATION_SOURCES = [
   "direct",
+  "direct_web",
   "phone",
   "email",
   "walk_in",
@@ -38,6 +39,7 @@ export const STATUS_LABELS: Record<ReservationStatus, string> = {
 
 export const SOURCE_LABELS: Record<ReservationSource, string> = {
   direct: "Directa",
+  direct_web: "Directa (web)",
   phone: "Teléfono",
   email: "Correo",
   walk_in: "Sin reserva previa",

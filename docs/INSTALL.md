@@ -44,11 +44,15 @@ Allow several gigabytes of free disk space for the Supabase images. The initial 
 3. Load data and start the web application.
 
    ```bash
-   pnpm demo:day
+   if node -e 'process.exit(require("./package.json").scripts["demo:showcase"] ? 0 : 1)'; then
+     pnpm demo:showcase
+   else
+     pnpm demo:day
+   fi
    pnpm dev
    ```
 
-   `pnpm demo:day` runs `pnpm demo:reset`, applies migrations and loads the fictional seed, then creates sample bookings, messages and room states for the current hotel day. Use `pnpm demo:reset` on its own for the baseline fixtures. Both commands replace the selected local database. Use a disposable slot.
+   Use `pnpm demo:showcase` when it is present. The `pnpm demo:day` fallback resets the selected slot and builds a fictional hotel day. Use `pnpm demo:reset` for the baseline seed. Use a disposable slot for all demo commands.
 
 4. Open <http://127.0.0.1:3100/ingresar> for slot 0. The following accounts are defined in [the fictional seed](../supabase/seed.sql). All three use `Demo-Posada-2026` for local development only.
 
@@ -96,7 +100,7 @@ Each reset replaces the selected local database. The first two apply migrations 
 
 ## Production (self-host)
 
-The app can run on a Netlify site backed by your own Supabase project. Use a fresh database with PostgreSQL 17 and keep real-data projects separate from demos and staging.
+The app can run on Netlify Free with a Supabase Free database for a small trial. Use a fresh PostgreSQL 17 project and keep real-data projects separate from demos and staging. Check quotas, inactivity pausing and backup responsibilities before choosing a hosting plan. [Netlify plans](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) · [Supabase pricing](https://supabase.com/pricing)
 
 1. On the release checkout, install dependencies and apply the schema from the project administrator's terminal. Replace the project reference with the target from Supabase.
 
@@ -119,7 +123,7 @@ The app can run on a Netlify site backed by your own Supabase project. Use a fre
    pnpm db:backup --db-url-env POSADA_REMOTE_DB_URL --allow-remote
    ```
 
-For restore behavior, worker configuration and provider validation, see [deployment](DEPLOY.md) and [integrations](INTEGRATIONS.md).
+For restore behavior, worker configuration and provider validation, see [deployment](DEPLOY.md) and [integrations](INTEGRATIONS.md). Use the [online worker](DEPLOY.md#11-online-worker) on Netlify for queue processing and the [Gmail SMTP steps](DEPLOY.md#email-with-gmail-smtp) when enabling outbound email.
 
 ## First-run setup
 

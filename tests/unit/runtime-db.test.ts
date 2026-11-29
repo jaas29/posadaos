@@ -36,6 +36,22 @@ describe("trusted runtime configuration", () => {
       );
     }
   });
+  it("pins the Supabase root CA for Supabase pooler hosts only", () => {
+    const pooler = runtimeDbOptions({
+      ...hosted,
+      POSADA_RUNTIME_DB_URL:
+        "postgresql://posada_runtime.abcdefghijklmnopqrst:fictional@aws-1-us-east-2.pooler.supabase.com:5432/postgres",
+    });
+    expect(pooler.ssl.rejectUnauthorized).toBe(true);
+    expect(pooler.ssl).toHaveProperty("ca", expect.stringContaining("BEGIN CERTIFICATE"));
+    expect(runtimeDbOptions(hosted).ssl).not.toHaveProperty("ca");
+    expect(
+      runtimeDbOptions({
+        ...hosted,
+        POSADA_RUNTIME_DB_URL: "postgresql://posada_runtime:x@db.supabase.com.evil.test/postgres",
+      }).ssl,
+    ).not.toHaveProperty("ca");
+  });
   it("fails closed for missing, privileged, TLS override and ambiguous configuration", () => {
     for (const env of [
       {},

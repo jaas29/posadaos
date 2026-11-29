@@ -6,9 +6,9 @@ export async function proxy(request: NextRequest) {
 }
 
 // Provider callbacks under /api/canales/ have no staff session: they authenticate each
-// request with their own signature check (P11 e-mail webhook), so the session proxy skips them.
+// request independently. The worker trigger also authenticates without a staff session.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/canales/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/canales/|api/worker/tick(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

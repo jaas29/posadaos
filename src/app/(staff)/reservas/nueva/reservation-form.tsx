@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SOURCE_LABELS, RESERVATION_SOURCES } from "@/contracts/reservations";
 import type { RoomTypeWithRooms } from "@/modules/property";
 import type { RatePlanOption } from "../_lib/rate-acceptance-fields";
+import { useHydrated } from "@/ui/use-hydrated";
 import { FormActions } from "@/ui/workspace";
 import styles from "../_components/records.module.css";
 import { Field, Input, Select, Textarea } from "@/ui/field";
@@ -32,6 +33,7 @@ export function ReservationForm({
   const { state, formAction, pending, onSubmit } = useWorkspaceForm(createReservationAction, {
     status: "idle",
   });
+  const ready = useHydrated();
   const v = state.values;
   const [items, setItems] = useState<StayItemDraft[]>(() => {
     const restored = draftsFromValues(v);
@@ -52,9 +54,7 @@ export function ReservationForm({
 
   return (
     <form
-      ref={(form) => {
-        form?.setAttribute("data-workspace-ready", "true");
-      }}
+      data-workspace-ready={ready}
       action={formAction}
       onSubmit={onSubmit}
       className={`${styles.form} space-y-6`}
@@ -87,6 +87,7 @@ export function ReservationForm({
               </p>
             </div>
             <StayItemsEditor
+              disabled={!ready}
               items={items}
               onChange={setItems}
               roomTypes={roomTypes}
@@ -98,7 +99,10 @@ export function ReservationForm({
             />
           </section>
 
-          <fieldset className="grid grid-cols-1 gap-4 rounded-lg border border-stone-200 bg-white p-5 lg:grid-cols-3">
+          <fieldset
+            disabled={!ready}
+            className="grid grid-cols-1 gap-4 rounded-lg border border-stone-200 bg-white p-5 lg:grid-cols-3"
+          >
             <legend className="px-1 text-sm font-semibold">2 · Huésped principal</legend>
             <Field label="Nombre completo" htmlFor="fullName" error={errorFor("fullName")}>
               <Input
@@ -130,7 +134,7 @@ export function ReservationForm({
             <Field label="Origen" htmlFor="source">
               <Select id="source" name="source" defaultValue={v?.source ?? "direct"}>
                 {RESERVATION_SOURCES.filter(
-                  (s) => !["booking_com", "expedia", "import"].includes(s),
+                  (s) => !["booking_com", "expedia", "import", "direct_web"].includes(s),
                 ).map((source) => (
                   <option key={source} value={source}>
                     {SOURCE_LABELS[source]}
@@ -174,6 +178,7 @@ export function ReservationForm({
       </div>
       <FormActions
         pending={pending}
+        disabled={!ready}
         submitLabel="Crear reserva"
         cancel={{ href: "/reservas", label: "Volver sin guardar" }}
       >

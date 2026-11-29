@@ -212,6 +212,7 @@ export type Database = {
           id: string;
           property_id: string;
           provider: string;
+          sender_name: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -224,6 +225,7 @@ export type Database = {
           id?: string;
           property_id: string;
           provider: string;
+          sender_name?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -235,6 +237,7 @@ export type Database = {
           id?: string;
           property_id?: string;
           provider?: string;
+          sender_name?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1887,6 +1890,7 @@ export type Database = {
       messages: {
         Row: {
           attachments: NonNullable<Json>;
+          automated_kind: string | null;
           body: string;
           channel: string;
           channel_job_id: string | null;
@@ -1909,6 +1913,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           attachments?: NonNullable<Json>;
+          automated_kind?: string | null;
           body: string;
           channel: string;
           channel_job_id?: string | null;
@@ -1930,6 +1935,7 @@ export type Database = {
         };
         Update: {
           attachments?: NonNullable<Json>;
+          automated_kind?: string | null;
           body?: string;
           channel?: string;
           channel_job_id?: string | null;
@@ -2573,8 +2579,10 @@ export type Database = {
           external_reservation_id: string;
           external_status: string;
           external_version: number;
+          ota_reservation_code: string | null;
           property_id: string;
           provider: string;
+          provider_booking_reference: string | null;
           reported_currency: string | null;
           reported_total_minor: number | null;
           reservation_id: string;
@@ -2586,8 +2594,10 @@ export type Database = {
           external_reservation_id: string;
           external_status: string;
           external_version: number;
+          ota_reservation_code?: string | null;
           property_id: string;
           provider: string;
+          provider_booking_reference?: string | null;
           reported_currency?: string | null;
           reported_total_minor?: number | null;
           reservation_id: string;
@@ -2598,8 +2608,10 @@ export type Database = {
           external_reservation_id?: string;
           external_status?: string;
           external_version?: number;
+          ota_reservation_code?: string | null;
           property_id?: string;
           provider?: string;
+          provider_booking_reference?: string | null;
           reported_currency?: string | null;
           reported_total_minor?: number | null;
           reservation_id?: string;
@@ -3339,7 +3351,7 @@ export type Database = {
       };
       reservation_requests: {
         Row: {
-          actor_id: string;
+          actor_id: string | null;
           created_at: string;
           idempotency_key: string;
           property_id: string;
@@ -3348,7 +3360,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          actor_id: string;
+          actor_id?: string | null;
           created_at?: string;
           idempotency_key: string;
           property_id: string;
@@ -3356,7 +3368,7 @@ export type Database = {
           result: NonNullable<Json>;
         };
         Update: {
-          actor_id?: string;
+          actor_id?: string | null;
           created_at?: string;
           idempotency_key?: string;
           property_id?: string;
@@ -3809,7 +3821,7 @@ export type Database = {
       stay_price_snapshots: {
         Row: {
           accepted_at: string;
-          accepted_by: string;
+          accepted_by: string | null;
           currency: string;
           id: string;
           property_id: string;
@@ -3824,7 +3836,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           accepted_at?: string;
-          accepted_by: string;
+          accepted_by?: string | null;
           currency: string;
           id?: string;
           property_id: string;
@@ -3838,7 +3850,7 @@ export type Database = {
         };
         Update: {
           accepted_at?: string;
-          accepted_by?: string;
+          accepted_by?: string | null;
           currency?: string;
           id?: string;
           property_id?: string;
@@ -3927,6 +3939,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      aiosell_configure: {
+        Args: { p_enabled: boolean; p_property_id: string; p_reason: string };
+        Returns: Json;
+      };
+      aiosell_delivery_context: { Args: { p_job_id: string }; Returns: Json };
+      aiosell_fixture_property: { Args: Record<PropertyKey, never>; Returns: string };
+      aiosell_ingest: {
+        Args: { p_event: Json; p_key: string; p_property_id: string };
+        Returns: Json;
+      };
+      aiosell_open_conflicts: { Args: { p_property_id: string }; Returns: Json };
+      aiosell_prepare: { Args: Record<PropertyKey, never>; Returns: Json };
+      aiosell_status: { Args: { p_property_id: string }; Returns: Json };
       change_rates: {
         Args: {
           p_expected_revision: number;
@@ -3972,6 +3997,22 @@ export type Database = {
         Returns: number;
       };
       channel_start_dispatch: { Args: { p_id: string; p_token: string }; Returns: Json };
+      channel_switch_change: {
+        Args: {
+          p_action: string;
+          p_booking_id?: string;
+          p_property_id: string;
+          p_provider: string;
+          p_reason: string;
+          p_reservation_id?: string;
+          p_token?: string;
+        };
+        Returns: Json;
+      };
+      channel_switch_status: {
+        Args: { p_preview?: boolean; p_property_id: string; p_provider: string };
+        Returns: Json;
+      };
       cloudbeds_apply_sync: {
         Args: {
           p_cursor: string;
@@ -4018,6 +4059,10 @@ export type Database = {
           p_reason: string;
         };
         Returns: Json;
+      };
+      confirm_direct_booking: {
+        Args: { p_property_id: string; p_reservation_id: string; p_revision: number };
+        Returns: undefined;
       };
       create_guest: {
         Args: { p_guest: Json; p_idempotency_key: string; p_property_id: string };
@@ -4107,6 +4152,7 @@ export type Database = {
         Returns: Json;
       };
       list_operations_staff: { Args: { p_property_id: string }; Returns: Json };
+      list_recent_direct_bookings: { Args: { p_property_id: string }; Returns: Json };
       messaging_mutate: {
         Args: {
           p_action: string;
@@ -4158,12 +4204,29 @@ export type Database = {
         };
         Returns: undefined;
       };
+      nestiz_open_conflicts: { Args: { p_property_id: string }; Returns: Json };
+      nestiz_prepare_cutover: {
+        Args: {
+          p_account_ref: string;
+          p_actor: string;
+          p_expected?: string;
+          p_listings: string[];
+          p_property_id: string;
+          p_remote: Json;
+        };
+        Returns: Json;
+      };
+      nestiz_resolve_conflict: {
+        Args: { p_conflict_id: string; p_property_id: string; p_reason: string };
+        Returns: Json;
+      };
       nestiz_status: { Args: { p_property_id: string }; Returns: Json };
       nestiz_sync_get: { Args: { p_account_ref: string; p_property_id: string }; Returns: Json };
       nestiz_sync_save: {
         Args: { p_account_ref: string; p_patch: Json; p_property_id: string };
         Returns: undefined;
       };
+      online_worker_status: { Args: { p_property_id: string }; Returns: Json };
       operations_mutate: {
         Args: {
           p_action: string;
@@ -4262,6 +4325,17 @@ export type Database = {
         Args: { p_action: string; p_payload: Json; p_property_id: string };
         Returns: Json;
       };
+      queue_email_test: {
+        Args: {
+          p_account_ref: string;
+          p_mode: string;
+          p_property_id: string;
+          p_recipient: string;
+          p_request_id: string;
+        };
+        Returns: string;
+      };
+      read_direct_booking_settings: { Args: { p_property_id: string }; Returns: Json };
       read_inventory_source: { Args: { p_property_id: string }; Returns: Json };
       read_report_facts: {
         Args: { p_from: string; p_on: string; p_property_id: string; p_to: string };
@@ -4317,6 +4391,21 @@ export type Database = {
           p_subject_id?: string;
         };
         Returns: string;
+      };
+      save_direct_booking_settings: {
+        Args: {
+          p_acknowledge: boolean;
+          p_booking_status: string;
+          p_enabled: boolean;
+          p_max_nights: number;
+          p_max_rooms: number;
+          p_policies: Json;
+          p_property_id: string;
+          p_rate_plan_id: string;
+          p_revision: number;
+          p_rooms: Json;
+        };
+        Returns: undefined;
       };
       search_guests: {
         Args: { p_limit?: number; p_property_id: string; p_query: string };
@@ -4409,7 +4498,15 @@ export type Database = {
         "percent_of_room" | "fixed_per_night" | "fixed_per_person_night" | "fixed_per_stay";
       rate_charge_kind: "tax" | "fee";
       reservation_source:
-        "direct" | "phone" | "email" | "walk_in" | "booking_com" | "expedia" | "import" | "other";
+        | "direct"
+        | "phone"
+        | "email"
+        | "walk_in"
+        | "booking_com"
+        | "expedia"
+        | "import"
+        | "other"
+        | "direct_web";
       reservation_status:
         "pending" | "confirmed" | "in_house" | "checked_out" | "cancelled" | "no_show";
       staff_role: "owner" | "reception";
@@ -4542,6 +4639,7 @@ export const Constants = {
         "expedia",
         "import",
         "other",
+        "direct_web",
       ],
       reservation_status: [
         "pending",

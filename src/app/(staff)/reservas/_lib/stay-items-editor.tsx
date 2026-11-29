@@ -12,6 +12,7 @@ import { RateAcceptanceFields, type RatePlanOption } from "./rate-acceptance-fie
  * items keep their ID in a hidden field; new items have none.
  */
 export function StayItemsEditor({
+  disabled,
   items,
   onChange,
   roomTypes,
@@ -22,6 +23,7 @@ export function StayItemsEditor({
   errorMessage,
   removalNote,
 }: {
+  disabled: boolean;
   items: StayItemDraft[];
   onChange: (items: StayItemDraft[]) => void;
   roomTypes: RoomTypeWithRooms[];
@@ -86,6 +88,7 @@ export function StayItemsEditor({
         return (
           <fieldset
             key={index}
+            disabled={disabled}
             className="grid grid-cols-1 gap-4 rounded-lg border border-stone-200 bg-white p-5 sm:grid-cols-2 xl:grid-cols-4"
             aria-describedby={errorItem === index ? `item-${index}-status` : undefined}
             data-testid={`stay-item-${index}`}
@@ -230,7 +233,7 @@ export function StayItemsEditor({
         type="button"
         className={buttonClass("secondary")}
         onClick={add}
-        disabled={items.length >= MAX_ITEMS}
+        disabled={disabled || items.length >= MAX_ITEMS}
       >
         Agregar otra habitación
       </button>

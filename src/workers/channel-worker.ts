@@ -40,6 +40,8 @@ export interface ChannelWorkerDeps {
   policy?: RetryPolicy;
   leaseMs?: number;
   batchSize?: number;
+  /** Absolute provider deadline for a time-limited runtime. Job leases still expire normally. */
+  deliveryDeadline?: Date;
   random?: () => number;
   logger?: WorkerLogger;
 }
@@ -216,6 +218,8 @@ export function createChannelWorker(deps: ChannelWorkerDeps) {
       call = (ctx) => adapter.deliver(view(job), ctx);
     }
 
+    if (deps.deliveryDeadline && clock.now() >= deps.deliveryDeadline) return "lease_lost";
+
     const started = await repo.startDispatch(job.id, token, clock.now());
     if (started.status !== "ok") {
       log.warn(`no se pudo iniciar el envío (${started.code}); ${describeJobForLog(job)}`);
@@ -236,12 +240,17 @@ export function createChannelWorker(deps: ChannelWorkerDeps) {
       correlationId: current.correlationId,
       attempt: current.attempts,
       idempotencyKey: current.dedupeKey,
-      leaseExpiresAt,
+      leaseExpiresAt: new Date(
+        Math.min(leaseExpiresAt.getTime(), deps.deliveryDeadline?.getTime() ?? Infinity),
+      ),
     };
     // Finish comfortably before the lease ends so the outcome is recorded under this lease.
     const deadline =
-      leaseExpiresAt.getTime() - clock.now().getTime() - Math.min(5_000, leaseMs / 10);
-    const outcome = await invoke(() => call(ctx), current.direction, deadline);
+      ctx.leaseExpiresAt.getTime() - clock.now().getTime() - Math.min(5_000, leaseMs / 10);
+    const outcome: HandlerOutcome =
+      deadline > 0
+        ? await invoke(() => call(ctx), current.direction, deadline)
+        : { kind: "retryable", code: "worker_budget_expired" };
     const decision = decideAfterAttempt(
       { ...current, retrySafety: effective.retrySafety },
       outcome,

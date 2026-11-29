@@ -1,6 +1,6 @@
 {
   "name": "posada-os",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "PosadaOS: open-source hotel management (Spanish desktop owner/reception application).",
   "license": "MIT",
@@ -19,6 +19,9 @@
     "db:lint": "node scripts/supabase.mjs db-lint",
     "demo:reset": "node scripts/demo-reset.mjs",
     "demo:day": "node --env-file-if-exists=.env.local --import tsx scripts/demo-day.ts",
+    "demo:showcase": "node --env-file-if-exists=.env.local --import tsx scripts/demo-showcase.ts",
+    "demo:channel": "node --env-file-if-exists=.env.local --import tsx scripts/demo-channel.ts",
+    "demo:check": "node --env-file-if-exists=.env.local --import tsx scripts/lib/demo/browser.ts",
     "cloudbeds:fake": "node --import tsx scripts/cloudbeds-fake.ts",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",

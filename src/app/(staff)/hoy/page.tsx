@@ -1,3 +1,5 @@
+import { readNestizStatus } from "@/modules/channels/nestiz/staff";
+import { readAiosellConflicts } from "@/modules/channels/aiosell/staff";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { addDays, formatLocalDate, localToday } from "@/contracts/dates";
@@ -11,6 +13,7 @@ import {
 import { formatMinor } from "@/modules/rates/money-format";
 import { createUserClient } from "@/platform/supabase/server";
 import { Alert } from "@/ui/alert";
+import { DirectBookingAlerts, readDirectBookingAlerts } from "./_lib/direct-booking-alerts";
 import { cn } from "@/ui/cn";
 import { DetailPanel } from "@/ui/detail-panel";
 import { buttonClass } from "@/ui/button";
@@ -224,13 +227,18 @@ export default async function TodayPage({
   const readiness = new Map<string, RoomReadiness>(
     board?.status === "ok" ? board.data.map((r) => [r.roomId, r.readiness]) : [],
   );
-  const cloudbeds = createCloudbedsService(await createUserClient(), actor);
-  const [mirrorResult, syncResult, source, freshness] = await Promise.all([
-    cloudbeds.listMirror(addDays(today, -1), addDays(today, 1)),
-    cloudbeds.getSyncStatus(),
-    readInventorySource(await createUserClient(), actor.property.id),
-    readImportFreshness(actor.property.id),
-  ]);
+  const channelClient = await createUserClient();
+  const cloudbeds = createCloudbedsService(channelClient, actor);
+  const [mirrorResult, syncResult, source, freshness, nestiz, aiosell, webBookings] =
+    await Promise.all([
+      cloudbeds.listMirror(addDays(today, -1), addDays(today, 1)),
+      cloudbeds.getSyncStatus(),
+      readInventorySource(channelClient, actor.property.id),
+      readImportFreshness(actor.property.id),
+      readNestizStatus(channelClient, actor.property.id),
+      readAiosellConflicts(channelClient, actor.property.id),
+      readDirectBookingAlerts(channelClient, actor.property.id),
+    ]);
   if (source.status !== "ok")
     return (
       <>
@@ -396,6 +404,21 @@ export default async function TodayPage({
       />
 
       <ImportFreshnessNote result={freshness} />
+      <DirectBookingAlerts bookings={webBookings} />
+      {aiosell.conflicts.length > 0 ? (
+        <Alert title="Conflictos de Aiosell pendientes">
+          <Link href="/canales/aiosell#conflictos" className="font-semibold underline">
+            Ver conflictos de Aiosell ({aiosell.conflicts.length})
+          </Link>
+        </Alert>
+      ) : null}
+      {!!nestiz.status?.open_conflicts ? (
+        <Alert title="Conflictos de Nestiz pendientes">
+          <Link href="/canales/nestiz#conflictos" className="font-semibold underline">
+            Ver conflictos de Nestiz ({nestiz.status.open_conflicts})
+          </Link>
+        </Alert>
+      ) : null}
       {companion ? (
         <Alert title="Modo acompañante de Cloudbeds">
           Disponibilidad sin verificar. Reserve y cotice en Cloudbeds. La ocupación es una copia

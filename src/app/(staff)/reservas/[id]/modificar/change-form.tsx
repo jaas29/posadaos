@@ -8,6 +8,7 @@ import type { RoomTypeWithRooms } from "@/modules/property";
 import type { RatePlanOption } from "../../_lib/rate-acceptance-fields";
 import styles from "../../_components/records.module.css";
 import { formatLocalDate } from "@/contracts/dates";
+import { useHydrated } from "@/ui/use-hydrated";
 import { Button, buttonClass } from "@/ui/button";
 import { Field, Textarea } from "@/ui/field";
 import { changeReservationAction } from "../../_lib/actions";
@@ -37,6 +38,7 @@ export function ChangeForm({
   const { state, formAction, pending, onSubmit } = useWorkspaceForm(changeReservationAction, {
     status: "idle",
   });
+  const ready = useHydrated();
   const v = state.values;
   const [items, setItems] = useState<StayItemDraft[]>(() => {
     const restored = draftsFromValues(v);
@@ -93,6 +95,7 @@ export function ChangeForm({
               Habitaciones de la reserva
             </h2>
             <StayItemsEditor
+              disabled={!ready}
               items={items}
               onChange={setItems}
               roomTypes={roomTypes}
@@ -105,7 +108,10 @@ export function ChangeForm({
             />
           </section>
 
-          <fieldset className="space-y-4 rounded-lg border border-stone-200 bg-white p-5">
+          <fieldset
+            disabled={!ready}
+            className="space-y-4 rounded-lg border border-stone-200 bg-white p-5"
+          >
             <legend className="px-1 text-sm font-semibold">Notas y motivo</legend>
             <p className="text-xs text-stone-500">
               Los datos del huésped se editan en su ficha. Si cambia fechas o huéspedes de una
@@ -187,6 +193,7 @@ export function ChangeForm({
                 name="confirmRemoval"
                 value="si"
                 required
+                disabled={!ready}
                 checked={confirmRemoval}
                 onChange={(e) => setConfirmRemoval(e.target.checked)}
                 className="mt-0.5"
@@ -204,7 +211,7 @@ export function ChangeForm({
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending || !available || !summary.changed}>
+        <Button type="submit" disabled={!ready || pending || !available || !summary.changed}>
           {pending ? "Guardando…" : "Guardar cambios"}
         </Button>
         <Link href={`/reservas/${reservation.id}`} className={buttonClass("ghost")}>

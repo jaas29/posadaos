@@ -2,31 +2,8 @@
 import { getPublicConfig } from "@/platform/config";
 import { closeLocalChannelPool } from "@/platform/local-db";
 import { trustedChannelPool, closeRuntimePool } from "@/platform/runtime-db";
-import {
-  createPostgresChannelRepository,
-  createUnavailableChannelRepository,
-  type ChannelJobRepository,
-  type SqlPool,
-} from "@/modules/channels";
-import { readEmailConfig } from "@/modules/email";
-import { readWhatsAppConfig } from "@/modules/whatsapp";
-import { readPaymentConfig } from "@/modules/payments";
-import { createChannelService } from "@/modules/channels";
-import {
-  OTA_PROVIDERS,
-  createOtaConnector,
-  createOtaSync,
-  readOtaRuntime,
-  type OtaConnector,
-} from "@/modules/channels/ota";
-import {
-  createNestizAdapter,
-  createNestizClient,
-  createNestizSync,
-  readNestizConfig,
-} from "@/modules/channels/nestiz";
 import { createChannelWorker, type RunSummary } from "./channel-worker";
-import { workerWiring } from "./wiring";
+import { createWorkerRuntime } from "./runtime";
 
 const pollEnv = Number(process.env.POSADA_WORKER_POLL_MS);
 const POLL_MS = Number.isInteger(pollEnv) && pollEnv >= 500 ? pollEnv : 30_000;
@@ -37,36 +14,15 @@ function log(message: string) {
 
 const config = getPublicConfig();
 
-const pool: SqlPool | null = await trustedChannelPool();
+const pool = await trustedChannelPool();
 if (!pool) throw new Error("La base de datos de infraestructura no está configurada.");
 try {
   await pool.query("select 1");
 } catch {
   throw new Error("No se pudo conectar a la base de datos de infraestructura.");
 }
-const repository: ChannelJobRepository = pool
-  ? createPostgresChannelRepository(pool)
-  : createUnavailableChannelRepository();
-// P14/P15: only a configured runtime (local fake server) yields a connector; without access
-// every OTA outbound job parks as provider_unconfigured.
-const otaConnectors = OTA_PROVIDERS.map((p) => createOtaConnector(readOtaRuntime(p))).filter(
-  (c): c is OtaConnector => c !== null,
-);
-// Nestiz: TEST MODE ONLY (simulated OTAs). Any other mode/key resolves to unconfigured.
-const nestizConfig = readNestizConfig();
-const nestizClient =
-  nestizConfig.state === "configured"
-    ? createNestizClient({ baseUrl: nestizConfig.baseUrl, apiKey: nestizConfig.apiKey })
-    : null;
-const wiring = workerWiring({
-  email: readEmailConfig(),
-  whatsapp: readWhatsAppConfig(),
-  payments: readPaymentConfig(),
-  sql: pool,
-  otaConnectors,
-  nestizAdapter: nestizClient ? createNestizAdapter({ client: nestizClient, sql: pool }) : null,
-});
-const inboundHandlers = wiring.inboundHandlers;
+const { repository, wiring, createSync } = createWorkerRuntime(pool);
+const { inboundHandlers } = wiring;
 const worker = createChannelWorker({
   workerId: `worker-${process.pid}`,
   repository,
@@ -90,58 +46,56 @@ function report(summary: RunSummary) {
   }
 }
 
-const once = process.argv.includes("--once");
+const reconcile = process.argv.includes("--reconcile");
+const once = process.argv.includes("--once") || reconcile;
 if (!once) worker.start(POLL_MS, report);
 
 // P14/P15 OTA sync pass (ARI planning + provider pulls) on the same cadence, never overlapping.
-const otaSync = pool
-  ? createOtaSync({
-      sql: pool,
-      channels: createChannelService({ repository }),
-      connectors: Object.fromEntries(otaConnectors.map((c) => [c.provider, c])),
-    })
-  : null;
-const nestizSync =
-  nestizClient && nestizConfig.state === "configured"
-    ? createNestizSync({
-        sql: pool,
-        channels: createChannelService({ repository }),
-        client: nestizClient,
-        accountRef: nestizConfig.accountRef,
-      })
-    : null;
+const { otaSync, nestizSync, aiosellSync } = createSync();
+async function runAiosellSync() {
+  const code = await aiosellSync?.runOnce();
+  if (code) log(`aiosell: error al consultar reservas (${code})`);
+  return !code;
+}
+
+async function runSync() {
+  const aiosellOk = await runAiosellSync().catch(() => {
+    log("aiosell: la sincronización falló; se reintentará");
+    return false;
+  });
+  const ota = await otaSync.runOnce();
+  if ("enqueued" in ota.ari && ota.ari.enqueued > 0) log(`ota: ARI en cola=${ota.ari.enqueued}`);
+  for (const a of ota.accounts) {
+    if (a.outcome !== "no_runtime" && a.outcome !== "pulled") {
+      log(`ota: ${a.provider} ${a.outcome} (${a.code})`);
+    }
+  }
+  const nestiz = await nestizSync?.runOnce();
+  for (const a of nestiz?.accounts ?? []) {
+    if (a.outcome !== "pulled") log(`nestiz: ${a.outcome} (${a.code ?? "-"})`);
+    else if ((a.received ?? 0) > 0) log(`nestiz: reservas recibidas=${a.received}`);
+  }
+  return (
+    aiosellOk &&
+    !("error" in ota.ari) &&
+    ota.accounts.every((a) => a.outcome === "pulled" || a.outcome === "no_runtime") &&
+    (nestiz?.accounts.every((a) => a.outcome === "pulled") ?? true)
+  );
+}
+
 let otaBusy = false;
 let otaFlight: Promise<unknown> = Promise.resolve();
-const otaTimer =
-  otaSync && !once
-    ? setInterval(() => {
-        if (otaBusy) return;
-        otaBusy = true;
-        otaFlight = otaSync
-          .runOnce()
-          .then((s) => {
-            if ("enqueued" in s.ari && s.ari.enqueued > 0)
-              log(`ota: ARI en cola=${s.ari.enqueued}`);
-            for (const a of s.accounts) {
-              if (a.outcome !== "no_runtime" && a.outcome !== "pulled") {
-                log(`ota: ${a.provider} ${a.outcome} (${a.code})`);
-              }
-            }
-          })
-          .then(async () => {
-            if (!nestizSync) return;
-            const n = await nestizSync.runOnce();
-            for (const a of n.accounts) {
-              if (a.outcome !== "pulled") log(`nestiz: ${a.outcome} (${a.code ?? "-"})`);
-              else if ((a.received ?? 0) > 0) log(`nestiz: reservas recibidas=${a.received}`);
-            }
-          })
-          .catch(() => log("ota: la sincronización falló; se reintentará"))
-          .finally(() => {
-            otaBusy = false;
-          });
-      }, POLL_MS)
-    : null;
+const otaTimer = once
+  ? null
+  : setInterval(() => {
+      if (otaBusy) return;
+      otaBusy = true;
+      otaFlight = runSync()
+        .catch(() => log("ota: la sincronización falló; se reintentará"))
+        .finally(() => {
+          otaBusy = false;
+        });
+    }, POLL_MS);
 
 let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
@@ -177,9 +131,22 @@ log(
 );
 
 if (once) {
-  const result = await worker.runOnce();
-  report(result);
-  process.exitCode = result.status === "ok" ? 0 : 1;
-  await closeRuntimePool();
-  await closeLocalChannelPool();
+  try {
+    if (reconcile) {
+      const ok = await runSync();
+      log(ok ? "Conciliación terminada." : "Conciliación con errores; revise Canales.");
+      process.exitCode = ok ? 0 : 1;
+    } else {
+      await runAiosellSync().catch(() => log("aiosell: la sincronización falló; se reintentará"));
+      const result = await worker.runOnce();
+      report(result);
+      process.exitCode = result.status === "ok" ? 0 : 1;
+    }
+  } catch {
+    log("La ejecución del trabajador falló; revise Canales.");
+    process.exitCode = 1;
+  } finally {
+    await closeRuntimePool();
+    await closeLocalChannelPool();
+  }
 }

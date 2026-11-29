@@ -10,6 +10,7 @@ const TABS: { href: string; label: string }[] = [
   { href: "/configuracion/habitaciones", label: "Habitaciones" },
   { href: "/configuracion/asistente", label: "Datos del hotel" },
   { href: "/configuracion/canales", label: "Cuentas de canal" },
+  { href: "/configuracion/reservas-directas", label: "Reservas directas" },
   { href: "/configuracion/personal", label: "Personal" },
   { href: "/configuracion/nueva-propiedad", label: "Nueva propiedad" },
 ];
@@ -23,6 +24,7 @@ const OUTCOMES: Record<string, string> = {
   dato: "Dato del hotel guardado. El asistente lo usará en sus sugerencias.",
   "dato-quitado": "Dato del hotel quitado.",
   cuenta: "Cuenta de canal guardada. Las credenciales siguen en las variables de entorno.",
+  "correo-prueba": "Correo de prueba puesto en cola.",
   creado:
     "Usuario creado con acceso a esta propiedad. Entréguele la contraseña inicial en privado.",
   vinculado: "Acceso otorgado a un usuario existente (su contraseña no cambió).",

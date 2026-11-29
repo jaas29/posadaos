@@ -105,6 +105,10 @@ const VALIDATION: Record<string, { message: string; field?: string }> = {
     message: "Indique la hora de salida en formato HH:MM.",
     field: "checkOutTime",
   },
+  sender_name_invalid: {
+    message: "Indique un nombre de remitente válido (máximo 120 caracteres).",
+    field: "senderName",
+  },
   display_name_invalid: {
     message: "Indique el nombre visible (máximo 120 caracteres).",
     field: "displayName",
@@ -340,6 +344,12 @@ export const channelAccountSchema = z.object({
     .trim()
     .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/),
   address: z.string().trim().max(320).optional(),
+  senderName: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((name) => !/\p{Cc}/u.test(name))
+    .optional(),
   enabled: z.boolean().default(true),
 });
 export type ChannelAccountInput = z.input<typeof channelAccountSchema>;
@@ -411,6 +421,7 @@ export interface ChannelAccountSetting {
   provider: string;
   accountRef: string;
   address: string | null;
+  senderName: string | null;
   enabled: boolean;
 }
 
@@ -595,7 +606,7 @@ export function createPropertyConfigService(client: AppSupabaseClient, actor: Ac
     async listChannelAccounts(): Promise<ChannelAccountSetting[] | null> {
       const { data, error } = await client
         .from("channel_accounts")
-        .select("id, channel, provider, account_ref, address, enabled")
+        .select("id, channel, provider, account_ref, address, sender_name, enabled")
         .eq("property_id", propertyId)
         .order("channel")
         .order("created_at");
@@ -606,6 +617,7 @@ export function createPropertyConfigService(client: AppSupabaseClient, actor: Ac
         provider: a.provider,
         accountRef: a.account_ref,
         address: a.address,
+        senderName: a.sender_name,
         enabled: a.enabled,
       }));
     },
@@ -746,6 +758,7 @@ export function createPropertyConfigService(client: AppSupabaseClient, actor: Ac
           provider: "provider_invalid",
           accountRef: "account_ref_invalid",
           address: "address_invalid",
+          senderName: "sender_name_invalid",
         });
       }
       const v = parsed.data;
@@ -755,6 +768,7 @@ export function createPropertyConfigService(client: AppSupabaseClient, actor: Ac
         provider: v.provider,
         account_ref: v.accountRef,
         address: v.address ? v.address : null,
+        ...(v.senderName !== undefined ? { sender_name: v.senderName || null } : {}),
         enabled: v.enabled,
       });
     },

@@ -11,6 +11,9 @@ const PUBLIC_PATHS = ["/ingresar", "/pago/"];
  * functions authorize again with the user's own session.
  */
 export async function updateSession(request: NextRequest) {
+  // Public guest booking page: no session needed. It runs on the edge, so it must not touch the
+  // database here; the page itself returns 404 for unknown or disabled properties.
+  if (request.nextUrl.pathname.startsWith("/reservar/")) return NextResponse.next();
   const config = getPublicConfig();
   let response = NextResponse.next({ request });
 

@@ -43,6 +43,7 @@ test("reservation, calendar and message quick views trap/restore focus, dismiss 
   ]) {
     await page.goto(path);
     const trigger = page.getByRole("button", { name: /Vista rápida/ }).first();
+    await expect(trigger).toBeEnabled();
     await trigger.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");

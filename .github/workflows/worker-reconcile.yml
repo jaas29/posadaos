@@ -1,0 +1,39 @@
+name: Pilot worker reconciliation
+
+on:
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilot-worker-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    if: vars.POSADA_WORKER_RECONCILE == '1' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod
+      - run: pnpm worker:start --reconcile
+        env:
+          POSADA_ENV_MODE: ${{ vars.POSADA_ENV_MODE }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          POSADA_RUNTIME_DB_URL: ${{ secrets.POSADA_RUNTIME_DB_URL }}
+          POSADA_AIOSELL_MODE: ${{ vars.POSADA_AIOSELL_MODE }}
+          POSADA_AIOSELL_HOTEL_CODE: ${{ vars.POSADA_AIOSELL_HOTEL_CODE }}
+          POSADA_AIOSELL_BASIC_AUTH: ${{ secrets.POSADA_AIOSELL_BASIC_AUTH }}
+          POSADA_NESTIZ_MODE: ${{ vars.POSADA_NESTIZ_MODE }}
+          POSADA_NESTIZ_ACCOUNT_REF: ${{ vars.POSADA_NESTIZ_ACCOUNT_REF }}
+          POSADA_NESTIZ_API_KEY: ${{ secrets.POSADA_NESTIZ_API_KEY }}

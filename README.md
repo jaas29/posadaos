@@ -1,65 +1,73 @@
 # PosadaOS
 
-PosadaOS is an open-source property management system for small independent hotels. It provides a Spanish-language desktop web interface for owners and reception staff and can be installed by a technically capable person. Its optional AI assistant can answer questions and draft suggestions from authorized hotel records. Staff review the output and use ordinary forms to perform any action.
+**The front desk for a small independent hotel.** PosadaOS is an MIT-licensed property management system with a Spanish staff interface and an optional Spanish/English guest booking page. Owners can run a complete fictional hotel day locally before configuring their own property.
 
-| Area | What staff can do |
-| --- | --- |
-| Front desk and calendar | See arrivals, departures and in-house guests, create and modify bookings, assign or move rooms, and check guests in and out. |
-| Guests and operations | Maintain guest records, track housekeeping and maintenance, and block out-of-service rooms. |
-| Rates and inventory | Set dated rates and restrictions, enforce room and room-type capacity, and retain accepted price snapshots. |
-| Folios | Record charges, received payments, adjustments and reversals. Explore payment links and refunds with a simulated processor. |
-| Tours and transfers | Manage providers, requests, confirmations, itineraries and folio charges. |
-| Messaging and channels | Review guest conversations and drafts. Exercise delivery and channel workflows with local test providers. |
-| Cloudbeds import | Preview reservation XLSX exports, map rooms, apply updates from newer exports, review conflicts and reconcile imported financial evidence. |
-| Reports | Review occupancy, room revenue, cash movements and folio balances, and export CSV reports. |
-| Assistant | Ask about authorized hotel data, draft a guest reply, or prefill a booking or cleaning-task form for staff review. The local fictional demo runs without a model API key. |
-| Administration | Configure property facts, rooms and currencies, and provision or revoke staff access. |
+![Today board at the fictional Hotel Demo Volcán](docs/screenshots/01-hoy.png)
 
-## Status and limitations
+## Run the demo
 
-Core hotel workflows run locally with fictional fixtures. A companion pilot used reservation exports alongside an existing PMS. The [project report](docs/PROJECT-REPORT.md) describes the pilot and the dated test evidence.
-
-- Online payment collection and processor refunds are simulated. Staff can record payments received outside the app.
-- Live Booking.com and Expedia connectivity is unavailable in this release. A live connection requires an approved channel manager account or a direct connectivity agreement, plus property mapping and live verification.
-- Live email and WhatsApp delivery require configured provider accounts and verified callbacks. Local email stays in a mail catcher. WhatsApp and OTA test traffic use fakes.
-- Folio records and payment receipts are available. Fiscal or electronic invoicing is outside the current implementation.
-
-## Quick start
-
-From a fresh clone, use Node.js 22.13 or newer, pnpm 11.28.9 and a running Docker-compatible engine. If you need to set up pnpm, follow the [installation guide](docs/INSTALL.md#local-prerequisites).
+Allow about five minutes with Node.js 22.13+, pnpm 11.28.9, Docker running and the Supabase images already downloaded. The first install may take longer while it downloads packages and images. Start in a fresh clone and pick an unused slot. The commands below use slot 0 and replace that slot's database with fictional records.
 
 ```bash
-pnpm --version
 pnpm install --frozen-lockfile
 pnpm setup:local --slot 0
 pnpm db:start
-pnpm demo:day
+if node -e 'process.exit(require("./package.json").scripts["demo:showcase"] ? 0 : 1)'; then
+  pnpm demo:showcase
+else
+  pnpm demo:day
+fi
 pnpm dev
 ```
 
-Open <http://127.0.0.1:3100/ingresar> and sign in with `propietaria@demo-volcan.test` and `Demo-Posada-2026`. The demo command resets the selected local database and builds a fictional hotel day. See the [installation guide](docs/INSTALL.md) for other logins, slots, tests and hosted setup.
+Open <http://127.0.0.1:3100/ingresar>. Sign in as `propietaria@demo-volcan.test` with `Demo-Posada-2026`. Open **Hoy** for arrivals, choose a stay in **Calendario**, then ask **Asistente** “¿Qué llegadas hay hoy?”. The local assistant works with fixtures and requires no model key. Stop the web process with Ctrl+C and shut down the database with `pnpm db:stop`. [Installation guide](docs/INSTALL.md)
 
-## Screenshots
+## What you can do
 
-Local captures from the fictional Hotel Demo Volcán. The interface has evolved since these captures.
+| Workflow | What it covers | Preview or guide |
+| --- | --- | --- |
+| Reservations and rates | Manage stays, room assignments, check-in and checkout. Set dated prices and restrictions. | [Calendar screenshot](docs/screenshots/03-calendario.png) · [stay screenshot](docs/screenshots/04-reserva.png) |
+| Housekeeping and operations | Track room turns, maintenance and blocks. Add tours or transfers, record folio payments and export occupancy and revenue reports. | [Housekeeping screenshot](docs/screenshots/02-limpieza.png) |
+| Guest messages and assistant | Review conversations, send a staff-approved email, or ask the assistant to draft a reply or prefill a form. | [Reply draft screenshot](docs/screenshots/05-asistente.png) · [assistant question screenshot](docs/screenshots/06-preguntas.png) |
+| Direct bookings | Open an owner-controlled booking page for selected room types and a CRC rate plan. Accept requests or confirm at submission. | [Direct booking guide](docs/DIRECT-BOOKING.md) |
+| Imports and switching | Preview Cloudbeds reservation workbooks, reconcile imported records and review overlaps when rehearsing a channel switch. | [Integration guide](docs/INTEGRATIONS.md) |
 
-| Front desk | Calendar |
-| --- | --- |
-| ![Today board with fictional arrivals](docs/screenshots/01-hoy.png) | ![Calendar with fictional reservations](docs/screenshots/03-calendario.png) |
-| **Housekeeping** | **Reservation** |
-| ![Room cleaning status](docs/screenshots/02-limpieza.png) | ![Fictional reservation details](docs/screenshots/04-reserva.png) |
-| **Suggested guest reply** | **Assistant question** |
-| ![Draft reply to a fictional guest message](docs/screenshots/05-asistente.png) | ![Assistant answer about fictional arrivals](docs/screenshots/06-preguntas.png) |
+## How it works
 
-## Documentation
+```mermaid
+flowchart LR
+  Staff[Owner and reception] --> App[Next.js web app]
+  Guests[Guest booking page] --> App
+  App --> Auth[Supabase Auth]
+  App --> DB[(PostgreSQL and durable jobs)]
+  App --> Assistant[Optional suggestion-only assistant]
+  Cron[Supabase Cron] -->|Signed tick| Worker[Online worker]
+  Worker <-->|Claim and finish jobs| DB
+  Worker --> Providers[SMTP and test channel adapters]
+```
 
-- [Install and run the demo](docs/INSTALL.md)
-- [Architecture and domain rules](docs/ARCHITECTURE.md)
-- [Deployment, backups and recovery](docs/DEPLOY.md)
-- [Integration modes and requirements](docs/INTEGRATIONS.md)
-- [Roadmap](docs/ROADMAP.md)
-- [v1.0.0 release notes and verification](docs/RELEASE-v1.0.0.md)
-- [Final class project report](docs/PROJECT-REPORT.md)
-- [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and [code of conduct](CODE_OF_CONDUCT.md)
+PostgreSQL transactions prevent room overlaps and enforce room-type capacity, including simultaneous requests. PostgreSQL access policies scope staff to their property and role. The assistant reads authorized data and drafts suggestions. Staff submit ordinary forms that recheck permissions, inventory and prices. [Architecture](docs/ARCHITECTURE.md)
 
-Released under the [MIT License](LICENSE). Hosting and external services have their own costs and terms.
+## Example monthly cost for a small hotel
+
+| Component | Starting cost | What to budget for |
+| --- | --- | --- |
+| PosadaOS | US$0 | MIT-licensed software. Allow time for setup, upgrades and backups. |
+| Netlify Free | US$0 | The app and worker share 300 monthly credits with the rest of the Netlify team. [Netlify plans](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) |
+| Supabase Free | US$0 | Auth, PostgreSQL and Cron. The plan includes 500 MB of database storage. Budget for your own backups and account for inactivity pauses. [Supabase pricing](https://supabase.com/pricing) |
+| Optional email and AI | US$0 for local fixtures | Live SMTP follows your mailbox plan. Hosted models are optional and metered by the model provider. |
+| Optional channel manager | Separate vendor quote | Sandbox connectors ship with this release. Production access, setup, OTA commissions and any vendor fees are separate. |
+
+A small staging installation can fit the free allowances. Actual costs depend on traffic, database size, retention and function duration. See the [deployment guide](docs/DEPLOY.md) for a worker usage estimate and operating checks.
+
+## Limits and next steps
+
+- Direct booking currently uses CRC and payment at arrival. Open sales only when PosadaOS controls inventory and staff can coordinate other channels. Online payments and processor refunds use a simulator. Fiscal invoicing is outside this release.
+- Nestiz is test-only and Aiosell uses a shared sandbox. Direct Booking.com and Expedia connectivity and WhatsApp still require provider access and verification. Gmail SMTP supports outbound sending. Inbound replies require a separate relay to the signed callback.
+- Start with a fictional property and verify your role permissions, provider recovery and restore procedure before using real records. See the [roadmap](docs/ROADMAP.md), [deployment guide](docs/DEPLOY.md) and [v1.1.0 release notes](docs/RELEASE-v1.1.0.md).
+
+## Built with coding agents
+
+Claude Code and Codex worked on scoped tasks in separate Orca worktrees. The coordinator combined the changes and verified joined-up workflows against fictional data. The [class project report](docs/PROJECT-REPORT.md) covers the decisions and evidence. [Prompts and working examples](docs/PROMPTS.md)
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE)

@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import type { Permission } from "@/contracts/access";
 import type { OperationResult } from "@/contracts/result";
+import { emailSenderAllowed, GMAIL_FROM_MISMATCH, readEmailConfig } from "@/modules/email/config";
 import { createProperty } from "@/modules/property";
 import { setPreferredProperty } from "@/platform/current-property";
 import { configFailure, deniedState, type ConfigFormState } from "./form-state";
@@ -160,13 +161,38 @@ export async function saveChannelAccountAction(
   const v = values(formData);
   const { ctx, denied } = await staff("integrations.manage", v);
   if (!ctx) return denied;
+  const enabled = v.id ? checked(v, "enabled") : true;
+  const isEmail = v.channel === "email";
+  if (isEmail && ctx.actor.role !== "owner") return deniedState(v, DENIED["integrations.manage"]!);
+
+  const email = readEmailConfig();
+  if (
+    isEmail &&
+    enabled &&
+    email.state === "configured" &&
+    v.provider?.trim().toLowerCase() === "email" &&
+    v.accountRef?.trim() === email.accountRef &&
+    v.address?.trim() &&
+    !emailSenderAllowed(email.smtp, v.address)
+  ) {
+    return configFailure(
+      {
+        status: "validation",
+        code: "gmail_from_mismatch",
+        message: GMAIL_FROM_MISMATCH,
+        field: "address",
+      },
+      v,
+    );
+  }
   const result = await ctx.config.saveChannelAccount({
     id: v.id || undefined,
     channel: (v.channel ?? "") as never,
     provider: v.provider ?? "",
     accountRef: v.accountRef ?? "",
     address: v.address || undefined,
-    enabled: v.id ? checked(v, "enabled") : true,
+    senderName: isEmail ? v.senderName : undefined,
+    enabled,
   });
   return finish(result, v, "/configuracion/canales?resultado=cuenta");
 }

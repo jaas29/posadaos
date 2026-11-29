@@ -8,6 +8,16 @@ Local connectivity adapters exercise reservations, changes, cancellations, avail
 
 Preserve channel reservation IDs and versions. Record delivery before acknowledgement where the provider contract requires it. Reconcile duplicates, reordered events and unknown outcomes. An external confirmation that cannot be allocated goes to the reservation conflict flow for staff review. Verify new bookings, modifications, cancellations, publication and any supported messaging end to end before switching authority.
 
+## Channel manager rehearsals
+
+- **Nestiz (test mode).** Configure `POSADA_NESTIZ_MODE=test`, a dedicated `nz_test_` API key and an enabled account with the matching `POSADA_NESTIZ_ACCOUNT_REF`. Map local room types to test listings and the `standard` rate. A signed webhook can queue bookings and the worker can recover bookings by polling. The worker publishes changed rates and restrictions and mirrors eligible direct stays and room blocks. **Canales → Nestiz** shows mappings, mirror preparation, jobs and conflicts. Test mode simulates the OTA platforms.
+- **Aiosell (shared sandbox).** Configure `POSADA_AIOSELL_MODE=sandbox`, `POSADA_AIOSELL_HOTEL_CODE=sandbox-pms` and the sandbox credential in `POSADA_AIOSELL_BASIC_AUTH`. The connector allows one enabled fictional property, discards guest and card data in shared-sandbox callbacks, and rejects production routing. Map the sandbox room and rate products in **Canales → Aiosell**. Use fictional availability, rates and restrictions. The periodic recovery pull covers recent deliveries. Verify delivery completeness separately.
+- **Run locally.** `pnpm test:integration tests/integration/nestiz.test.ts tests/integration/aiosell.test.ts tests/integration/channel-switch-score.test.ts` exercises the flows using the disposable local DB and test fixtures. The public export omits workstation-specific manual smoke scripts.
+
+### Switch-day matching
+
+Import and reconcile the latest reservation file, then open the provider's **Ventana de cambio** as owner. Preview queued or conflicting deliveries and begin a window with a reason. A unique safe match requires the normalized full name, matching dates and room types, compatible source and agreement on the additional evidence both records supply. An ambiguous match or unlinked cancellation waits for review. The owner can link, create through the ordinary availability checks, or dismiss a confirmed cancellation with a reason. Linking keeps the local stay and adds the provider reference. Reconcile the reviewed counts against the provider delivery before closing the window. Nestiz mirror preparation is a separate step after the window closes.
+
 ## Payments
 
 The simulated hosted checkout exercises correlation, signed callbacks, idempotent settlement and refunds in local development. A production processor must support hosted or tokenized payment, signed settlement evidence, refund tracking and reconciliation. Store amount in minor units and an explicit currency, plus attempt and processor references. Card numbers and security codes belong on the processor's hosted page and must stay outside PosadaOS, its logs and model context.
@@ -18,7 +28,7 @@ Validate duplicate and reordered events, mismatched amount or currency, expired 
 
 | Channel | Contract and prerequisites |
 | --- | --- |
-| Email | Local SMTP uses the slot's mail catcher. For live delivery, configure a verified sender domain and SMTP account. An inbound provider or relay must send the signed JSON contract to `/api/canales/correo/entrante` with its HMAC-SHA256 `X-Posada-Signature` header. |
+| Email | Local SMTP uses the slot's mail catcher. For live outbound delivery, configure a verified sender and SMTP account. See [Gmail SMTP](DEPLOY.md#email-with-gmail-smtp). An inbound provider or relay sends the signed JSON contract to `/api/canales/correo/entrante` with its HMAC-SHA256 `X-Posada-Signature` header. |
 | WhatsApp | Local tests use a fake Graph API. A real account requires WhatsApp Business Cloud API credentials, the approved phone-number ID and callback verification. `/api/canales/whatsapp` validates the challenge and verifies `X-Hub-Signature-256` on incoming events. Confirm consent, usable templates and the account's permitted messaging windows. |
 | OTA inbox | Booking.com and Expedia messaging require access to the relevant product capability. Keep OTA message and reservation references and verify allowed send/reply behaviors against the account. |
 

@@ -29,7 +29,8 @@ export interface FakeBooking {
 export interface NestizFake {
   url: string;
   close(): Promise<void>;
-  addListing(id: string, units: number): void;
+  /** A room type (listing) of a Nestiz property; property defaults to "prop_fake". */
+  addListing(id: string, units: number, propertyId?: string): void;
   calendarCalls: { listingId: string; ranges: Record<string, unknown>[] }[];
   bookings: Map<string, FakeBooking>;
   requests: { method: string; path: string }[];
@@ -71,6 +72,7 @@ export async function startNestizFake(): Promise<NestizFake> {
   const bookings = new Map<string, FakeBooking>();
   const updatedSeq = new Map<string, number>();
   const listings = new Map<string, number>();
+  const listingProperty = new Map<string, string>();
   const idem = new Map<string, { status: number; body: unknown }>();
   const calendarCalls: NestizFake["calendarCalls"] = [];
   const requests: NestizFake["requests"] = [];
@@ -161,6 +163,16 @@ export async function startNestizFake(): Promise<NestizFake> {
         next_cursor: String(page.length ? page[page.length - 1]!.s : cursor),
       });
     }
+    if (req.method === "GET" && (m = path.match(/^\/listings\/([^/]+)$/))) {
+      const units = listings.get(m[1]!);
+      if (units === undefined) return err(res, 404, "not_found");
+      return send(res, 200, {
+        id: m[1],
+        object: "listing",
+        property_id: listingProperty.get(m[1]!) ?? "prop_fake",
+        units,
+      });
+    }
     if (req.method === "GET" && (m = path.match(/^\/bookings\/([^/]+)$/))) {
       const b = bookings.get(m[1]!);
       return b ? send(res, 200, b) : err(res, 404, "not_found");
@@ -239,7 +251,10 @@ export async function startNestizFake(): Promise<NestizFake> {
   return {
     url: `http://127.0.0.1:${port}/api/v1`,
     close: () => new Promise((r) => server.close(() => r())),
-    addListing: (id, units) => listings.set(id, units),
+    addListing: (id, units, propertyId = "prop_fake") => {
+      listings.set(id, units);
+      listingProperty.set(id, propertyId);
+    },
     calendarCalls,
     bookings,
     requests,
@@ -255,7 +270,7 @@ export async function startNestizFake(): Promise<NestizFake> {
         object: "booking",
         mode: "test",
         listing_id: input.listingId,
-        property_id: "prop_fake",
+        property_id: listingProperty.get(input.listingId) ?? "prop_fake",
         platform: input.platform ?? "booking",
         status: "confirmed",
         arrival: input.arrival,

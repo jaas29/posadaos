@@ -101,6 +101,7 @@ test("RD02 reception register, retained calendar filters, keyboard preview and r
   await expect(row).toContainText("101");
   await expect(row).toContainText("3 noches");
   const preview = row.getByRole("button", { name: /Vista rápida/ });
+  await expect(preview).toBeEnabled();
   await preview.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -123,6 +124,7 @@ test("RD02 reception register, retained calendar filters, keyboard preview and r
     .getByTestId("stay-list")
     .getByRole("button", { name: /Vista rápida/ })
     .first();
+  await expect(calendarPreview).toBeEnabled();
   await calendarPreview.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog").getByRole("link", { name: "Asignar o mover" })).toHaveCount(

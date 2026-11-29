@@ -1,5 +1,6 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { FailedResult } from "@/contracts/result";
+import { EMAIL_DAILY_CAP_TEXT } from "@/modules/email/config";
 import { mapReservationError } from "@/modules/reservations";
 
 const VALIDATION: Record<string, string> = {
@@ -15,6 +16,7 @@ const VALIDATION: Record<string, string> = {
   body_too_long: "El borrador no puede superar 10000 caracteres.",
   recipient_missing:
     "No hay una dirección de correo válida para responder: vincule un huésped con correo o espere un mensaje recibido. No se envió nada.",
+  email_daily_cap: EMAIL_DAILY_CAP_TEXT,
   dispatch_invalid: "La configuración de envío no es válida. No se envió nada.",
 };
 

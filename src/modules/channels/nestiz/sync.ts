@@ -85,6 +85,8 @@ export interface NestizSyncSummary {
     outcome: "pulled" | "pull_failed" | "intake_failed" | "store_unavailable";
     code?: string;
     received?: number;
+    /** Bookings of other Nestiz properties in the same account, ignored for this hotel. */
+    skippedOtherProperty?: number;
     mirrorsEnqueued?: number;
     reconciled?: { mismatches: number } | null;
   }[];
@@ -142,6 +144,27 @@ export function createNestizSync(deps: {
       hasMore: body.has_more === true,
       next: body.next_cursor ?? cursor,
     };
+  }
+
+  /**
+   * Nestiz properties this hotel's mapped room types belong to. One Nestiz account can hold
+   * several properties; their bookings must not reach this hotel. An empty set (lookup failed
+   * or no mapping) disables the filter, so nothing is silently dropped.
+   */
+  async function ownedNestizProperties(propertyId: string): Promise<Set<string>> {
+    const owned = new Set<string>();
+    const { rows } = (await sql.query(
+      `select distinct external_room_id from public.ota_product_mappings
+       where property_id = $1 and provider = $2`,
+      [propertyId, NESTIZ_PROVIDER],
+    )) as { rows: { external_room_id: string }[] };
+    for (const { external_room_id: listingId } of rows) {
+      const res = await client.request("GET", `/listings/${encodeURIComponent(listingId)}`);
+      if (res.result.kind !== "response" || res.result.status !== 200) return new Set();
+      const owner = (res.json as { property_id?: unknown } | null)?.property_id;
+      if (typeof owner === "string" && owner) owned.add(owner);
+    }
+    return owned;
   }
 
   async function reconcile(propertyId: string, receivedAt: Date) {
@@ -205,8 +228,10 @@ export function createNestizSync(deps: {
       const mirrorsEnqueued = (mp[0] as { r: { enqueued: number } }).r.enqueued;
       await sql.query("select public.ota_ari_plan($1)", [propertyId]);
 
+      const owned = await ownedNestizProperties(propertyId).catch(() => new Set<string>());
       let cursor = state.booking_cursor;
       let received = 0;
+      let skippedOtherProperty = 0;
       let failure: { outcome: "pull_failed" | "intake_failed"; code: string } | null = null;
       for (let page = 0; page < MAX_PAGES_PER_RUN; page += 1) {
         const r = await readPage(cursor);
@@ -216,6 +241,10 @@ export function createNestizSync(deps: {
         }
         let stored = true;
         for (const booking of r.bookings) {
+          if (owned.size > 0 && booking.property_id && !owned.has(booking.property_id)) {
+            skippedOtherProperty += 1;
+            continue;
+          }
           const s = await enqueueNestizBooking(deps.channels, {
             propertyId,
             accountRef: deps.accountRef,
@@ -251,6 +280,7 @@ export function createNestizSync(deps: {
         outcome: failure ? failure.outcome : "pulled",
         code: failure?.code,
         received,
+        skippedOtherProperty,
         mirrorsEnqueued,
         reconciled,
       });

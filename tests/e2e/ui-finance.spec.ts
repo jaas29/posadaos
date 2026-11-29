@@ -8,6 +8,7 @@ import {
   resolvePaymentProvider,
   type SimulatedProvider,
 } from "../../src/modules/payments";
+import { createDatabaseRateRepository, createRateService } from "../../src/modules/rates";
 import { newKey, signedIn, stay, TYPES, USERS } from "../integration/helpers";
 
 const evidence = "docs/design/redesign-2026-11-15/implementation/RD06";
@@ -16,6 +17,7 @@ let reservationId: string;
 let importedId: string;
 let code: string;
 let checkoutUrl: string;
+let ratesUrl: string;
 let db: pg.Pool;
 test.setTimeout(180_000);
 test.describe.configure({ mode: "serial" });
@@ -39,20 +41,36 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: `${evidence}/${name}.png`, fullPage: true });
 }
 async function reflow(page: Page) {
-  expect(
-    await page.evaluate(() => ({
-      route: location.pathname,
-      width: innerWidth,
-      scroll: document.documentElement.scrollWidth,
-      fits: document.documentElement.scrollWidth <= innerWidth,
-    })),
-  ).toMatchObject({ fits: true });
+  const width = page.viewportSize()!.width;
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+      message: `${new URL(page.url()).pathname} at ${width}px must fit the viewport`,
+    })
+    .toBeLessThanOrEqual(width);
 }
 
-test.beforeAll(async () => {
+test.beforeAll(async ({}, testInfo) => {
   db = new pg.Pool({ connectionString: process.env.POSADA_LOCAL_DB_URL, max: 1 });
   const owner = await signedIn(USERS.owner);
   const finance = createFinanceService(owner.client, owner.actor);
+  const rates = createRateService({
+    actor: owner.actor,
+    repository: createDatabaseRateRepository(owner.client, { propertyIsFixture: true }),
+    roomTypes: [{ id: TYPES.standard, name: "Estándar", maxOccupancy: 2 }],
+  });
+  const plan = await rates.configurePlan({
+    idempotencyKey: newKey("rd06-plan"),
+    reason: "Revisión de tarifas ficticia RD06",
+    code: `RD06${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    name: "Plan ficticio RD06",
+    currency: "USD",
+    chargesStatus: "configured",
+    stayLengthBasis: "arrival_night",
+    charges: [],
+  });
+  if (plan.status !== "ok") throw new Error(JSON.stringify(plan));
+  ratesUrl = `/tarifas?plan=${plan.data.ratePlanId}&tipo=${TYPES.standard}`;
   async function booking(offset: number) {
     const arrival = addDays(localToday("America/Costa_Rica"), offset);
     const created = await owner.service.createReservation({
@@ -64,8 +82,11 @@ test.beforeAll(async () => {
     if (created.status !== "ok") throw new Error(JSON.stringify(created));
     return created.data.reservationId;
   }
-  reservationId = await booking(320);
-  importedId = await booking(330);
+  // Serial retries rerun beforeAll, and earlier attempts can still own inventory.
+  const attempt = testInfo.repeatEachIndex * (testInfo.project.retries + 1) + testInfo.retry;
+  const offset = 1700 + attempt * 4;
+  reservationId = await booking(offset);
+  importedId = await booking(offset + 2);
   const detail = await owner.service.getReservation(reservationId);
   if (detail.status !== "ok") throw new Error(JSON.stringify(detail));
   code = detail.data.code;
@@ -95,7 +116,7 @@ test.beforeAll(async () => {
     reservationId: importedId,
     currency: null,
     source: "cloudbeds-xlsx",
-    sourceReference: "RD06-FICTICIO",
+    sourceReference: `RD06-FICTICIO-${importedId}`,
     sourceStatus: "cancelled",
     totalMinor: "30000",
     paidMinor: "10000",
@@ -121,7 +142,7 @@ test("six finance routes remain readable, accessible and usable at laptop and na
   const routes: [string, string][] = [
     ["folios", `/folios?q=${encodeURIComponent(code)}`],
     ["cuenta", `/folios/reserva/${reservationId}`],
-    ["tarifas", "/tarifas"],
+    ["tarifas", ratesUrl],
     ["reportes", "/reportes"],
     ["simulado", checkoutUrl],
     ["resultado", checkoutUrl.replace("/simulado/", "/resultado/")],
@@ -129,12 +150,23 @@ test("six finance routes remain readable, accessible and usable at laptop and na
   for (const [label, route] of routes) {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto(route);
+    await expect(page).toHaveURL(route);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations, `${label} axe`).toEqual([]);
     await capture(page, `${label}-1366`);
     for (const width of [1440, 1024, 390, 320]) {
       await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
       await reflow(page);
+      if (label === "cuenta" && width === 320) {
+        const metadata = page
+          .getByTestId("payment-attempt")
+          .getByText(/· Ref\. simcs_[a-f0-9]{32}$/);
+        await expect
+          .poll(() => metadata.evaluate((node) => node.scrollWidth - node.clientWidth), {
+            message: "The checkout reference must fit inside the payment history",
+          })
+          .toBe(0);
+      }
       if (width === 390)
         expect(
           (await new AxeBuilder({ page }).analyze()).violations,
@@ -259,7 +291,7 @@ test("companion coverage and unknown source date remain explicit without enablin
     await expect(source).toContainText("Fecha desconocida");
     await expect(source).toContainText("Cobertura no verificada");
     await capture(page, "reportes-acompanante-1366");
-    await page.goto("/tarifas");
+    await page.goto(ratesUrl);
     await page.getByRole("button", { name: "Cotizar", exact: true }).click();
     await expect(page.getByTestId("quote-result")).toContainText(/Cloudbeds|acompañante/);
     await page.setViewportSize({ width: 320, height: 844 });

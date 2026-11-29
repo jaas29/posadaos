@@ -14,6 +14,7 @@ import {
   type EmailChannelConfig,
   type MailTransport,
 } from "@/modules/email";
+import { getLastEmailSend, queueEmailTest } from "@/modules/email/test-send";
 import { createMessagingService } from "@/modules/messaging";
 import { createGuestService } from "@/modules/reservations";
 import { createChannelWorker } from "@/workers/channel-worker";
@@ -158,6 +159,105 @@ afterAll(async () => {
   await db.query("truncate public.channel_jobs restart identity cascade");
   await clearMessaging(db);
   await db.end();
+});
+
+describe("owner email tests", () => {
+  it("denies reception in the service and RPC, including a granted integration permission", async () => {
+    const requestId = crypto.randomUUID();
+    expect(
+      await queueEmailTest(reception.client, reception.actor, config, { recipient: "", requestId }),
+    ).toMatchObject({ status: "denied" });
+    const granted = await db.query<{ id: string }>(
+      "select id from public.memberships where property_id = $1 and user_id = $2",
+      [VOLCAN, reception.actor.userId],
+    );
+    const membershipId = granted.rows[0]!.id;
+    await db.query(
+      "insert into public.membership_grants (membership_id, permission) values ($1, 'integrations.manage')",
+      [membershipId],
+    );
+    try {
+      const { error } = await reception.client.rpc("queue_email_test", {
+        p_property_id: VOLCAN,
+        p_account_ref: "demo-volcan-correo",
+        p_mode: "local",
+        p_recipient: "",
+        p_request_id: requestId,
+      });
+      expect(error).toMatchObject({ code: "PT403" });
+    } finally {
+      await db.query(
+        "delete from public.membership_grants where membership_id = $1 and permission = 'integrations.manage'",
+        [membershipId],
+      );
+    }
+    expect(await caught()).toHaveLength(0);
+  });
+
+  it("delivers an owner test once via SMTP with the default recipient and no guest records", async () => {
+    const owner = await signedIn(USERS.owner);
+    const input = { recipient: "", requestId: crypto.randomUUID() };
+    const queued = ok(await queueEmailTest(owner.client, owner.actor, config, input));
+    expect(ok(await queueEmailTest(owner.client, owner.actor, config, input))).toBe(queued);
+    expect(await getLastEmailSend(owner.client, VOLCAN)).toMatchObject({ pending: true });
+    expect(await worker().runOnce()).toMatchObject({
+      claimed: 1,
+      results: [{ result: "succeeded" }],
+    });
+    expect(await worker().runOnce()).toMatchObject({ claimed: 0 });
+    expect(await caught()).toEqual([
+      expect.objectContaining({
+        Subject: "Prueba de correo de PosadaOS",
+        To: [expect.objectContaining({ Address: "reservas@demo-volcan.test" })],
+      }),
+    ]);
+    expect(await getLastEmailSend(owner.client, VOLCAN)).toMatchObject({
+      pending: false,
+      message: expect.stringContaining("aceptó el mensaje"),
+    });
+    expect(await rows("select id from public.message_threads")).toHaveLength(0);
+  });
+
+  it("enforces the last slot across concurrent owner requests and blocks guest sends at the cap", async () => {
+    const owner = await signedIn(USERS.owner);
+    // Old pending jobs reserve a slot and recent terminal jobs remain in the 24-hour window.
+    await db.query(
+      `
+      insert into public.channel_jobs (property_id, direction, provider, account_ref, kind, dedupe_key,
+        payload_version, payload_hash, correlation_id, retry_safety, max_attempts, created_at, updated_at, state)
+      select $1, 'outbound', 'email', 'demo-volcan-correo', 'message.send', 'quota:' || n,
+        1, repeat('0', 64), n::text, 'reconcile_first', 8, now() - interval '3 days',
+        case when n <= 50 or n = 100 then now() - interval '3 days' else now() - interval '1 hour' end,
+        case when n <= 50 then 'pending' else 'succeeded' end
+      from generate_series(1, 100) n`,
+      [VOLCAN],
+    );
+    const attempts = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        queueEmailTest(owner.client, owner.actor, config, {
+          recipient: "",
+          requestId: crypto.randomUUID(),
+        }),
+      ),
+    );
+    expect(attempts.map((result) => result.status).sort()).toEqual(["ok", "validation"]);
+    expect(attempts.find((result) => result.status === "validation")).toMatchObject({
+      code: "email_daily_cap",
+      message: expect.stringContaining("100 correos en 24 horas"),
+    });
+    const { threadId } = await emailThread(reception);
+    const d = await draft(reception, threadId, "Mensaje que queda en borrador.");
+    expect(
+      await messaging(reception).sendAsUser({
+        idempotencyKey: newKey("capped-guest"),
+        draftId: d.draftId,
+        expectedRevision: d.revision,
+      }),
+    ).toMatchObject({ status: "validation", code: "email_daily_cap" });
+    expect(await rows("select id from public.messages where direction = 'outbound'")).toHaveLength(
+      0,
+    );
+  });
 });
 
 describe("outbound e-mail through the durable outbox", () => {

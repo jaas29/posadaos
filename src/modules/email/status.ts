@@ -1,7 +1,10 @@
 // Spanish staff-facing text for e-mail delivery states. Codes come from the P13 job (worker
 // outcome or park reason); provider text is never shown.
 
+import { GMAIL_FROM_MISMATCH } from "./config";
+
 export const EMAIL_DELIVERY_TEXT: Record<string, string> = {
+  gmail_from_mismatch: GMAIL_FROM_MISMATCH,
   smtp_unreachable:
     "No se pudo conectar con el servidor de correo; se reintentará automáticamente.",
   smtp_temporary_failure:

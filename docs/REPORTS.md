@@ -5,6 +5,10 @@
 
 Every figure on `/reportes` and in its CSV exports comes from one pure function, `computeReport(facts)`. The SQL function `public.read_report_facts` only selects recorded facts. It never sums money. The definitions below match `definitions.ts`; if you change one, change the other in the same commit.
 
+## Pilot evidence (2026-11-27)
+
+The owner compared hosted pilot reports with Cloudbeds on November 25 and reported no discrepancies in the reviewed scope. The pilot uses periodic reservation exports. Reporting uses the current state of local records, including bookings updated or cancelled through imports. Source price and folio limits still apply. [Pilot evidence](PILOT.md), [repeat-import contract](INTEGRATIONS.md#repeated-exports-cloudbeds-authoritative).
+
 ## 1. Scope, dates and permission
 
 - **Permission:** `reports.owner`. Owners have it by default. Reception can get it only through an explicit `membership_grants` row. The SQL function checks it on every call (`PT403` otherwise); the page and the export route also check it before calling.

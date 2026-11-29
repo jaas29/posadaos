@@ -135,7 +135,7 @@ export function PaymentsSection({
             return (
               <li
                 key={a.id}
-                className="space-y-3 border-t border-stone-200 py-4"
+                className="space-y-3 border-t border-stone-200 py-4 wrap-anywhere"
                 data-testid="payment-attempt"
                 data-state={display}
                 data-attempt-id={a.id}

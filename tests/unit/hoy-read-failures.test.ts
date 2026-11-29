@@ -15,7 +15,14 @@ const failure = {
   message: "No se pudo leer.",
   correlationId: "fictional",
 } as const;
-vi.mock("@/platform/supabase/server", () => ({ createUserClient: async () => ({}) }));
+vi.mock("@/platform/supabase/server", () => ({
+  createUserClient: async () => ({
+    rpc: async (name: string) => ({
+      data: name === "list_recent_direct_bookings" ? [] : { open_conflicts: 0 },
+      error: null,
+    }),
+  }),
+}));
 vi.mock("@/app/(staff)/hoy/_lib/source-mode-form", () => ({ SourceModeForm: () => null }));
 vi.mock("@/app/(staff)/hoy/_lib/cloudbeds-sync", () => ({ CloudbedsSync: () => null }));
 vi.mock("@/app/(staff)/folios/_lib/services", () => ({

@@ -51,8 +51,9 @@ jobs:
         run: pnpm db:types && git diff --exit-code src/platform/supabase/database.types.ts
       - run: pnpm test:integration
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:e2e
-      - if: failure()
+      - id: browser
+        run: pnpm test:e2e
+      - if: ${{ !cancelled() && (steps.browser.outcome == 'success' || steps.browser.outcome == 'failure') }}
         uses: actions/upload-artifact@v7.0.2
         with:
           name: playwright-report

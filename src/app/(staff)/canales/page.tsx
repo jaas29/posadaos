@@ -1,6 +1,8 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { authorize } from "@/modules/access";
+import { AIOSELL_LABEL, readAiosellConfig } from "@/modules/channels/aiosell/config";
+import { readAiosellStatus } from "@/modules/channels/aiosell/staff";
 import {
   OTA_PROVIDERS,
   OTA_PROVIDER_LABELS,
@@ -9,6 +11,7 @@ import {
   needsAccess,
 } from "@/modules/channels/ota";
 import { NESTIZ_MODE_LABEL, readNestizConfig } from "@/modules/channels/nestiz/config";
+import { readNestizStatus } from "@/modules/channels/nestiz/staff";
 import { createUserClient } from "@/platform/supabase/server";
 import { Alert } from "@/ui/alert";
 import { PageHeader, StateLabel } from "@/ui/workspace";
@@ -33,8 +36,20 @@ export default async function ChannelsPage() {
   const client = await createUserClient();
   const statuses = await Promise.all(OTA_PROVIDERS.map((p) => loadOtaStatus(client, actor, p)));
   const nestizConfig = readNestizConfig();
-  const nestiz = await client.rpc("nestiz_status", { p_property_id: actor.property.id });
-  const n = nestiz.error ? null : (nestiz.data as NestizStatus | null);
+  const aiosellConfig = readAiosellConfig();
+  const [{ status: n, error: nestizError }, { status: a, error: aiosellError }, worker] =
+    await Promise.all([
+      readNestizStatus(client, actor.property.id),
+      readAiosellStatus(client, actor.property.id),
+      client.rpc("online_worker_status", { p_property_id: actor.property.id }),
+    ]);
+  const online = worker.data as {
+    last_success_at: string | null;
+    backlog: number;
+    attention: number;
+    stale: boolean | null;
+  } | null;
+  const lastSuccess = online?.last_success_at;
   return (
     <div className={styles.workspace}>
       <PageHeader
@@ -49,8 +64,36 @@ export default async function ChannelsPage() {
       />
       <p className="text-sm text-stone-600">
         Ninguna conexión está certificada. Registrar acceso o habilitar una cuenta no confirma una
-        conexión real. Los envíos configurados en este sistema usan el simulador local.
+        conexión real. Booking.com y Expedia directos usan simuladores locales. Los gestores de
+        canales tienen entornos de prueba separados.
       </p>
+      <section
+        className="space-y-2"
+        aria-labelledby="online-worker-title"
+        data-testid="online-worker"
+      >
+        <h2 id="online-worker-title" className="font-semibold">
+          Trabajador en línea
+        </h2>
+        {worker.error || !online ? (
+          <Alert tone="error">No se pudo consultar el trabajador en línea.</Alert>
+        ) : (
+          <>
+            {!lastSuccess ? (
+              <StateLabel tone="attention">Sin ejecuciones registradas</StateLabel>
+            ) : null}
+            {online.stale ? <StateLabel tone="attention">Sin ejecución reciente</StateLabel> : null}
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+              <dt>Último lote completado</dt>
+              <dd>{formatInstant(lastSuccess, actor.property.timezone)}</dd>
+              <dt>Trabajos en cola o en curso</dt>
+              <dd>{online.backlog}</dd>
+              <dt>Trabajos que requieren atención</dt>
+              <dd>{online.attention}</dd>
+            </dl>
+          </>
+        )}
+      </section>
       <ul className={styles.providerList}>
         {OTA_PROVIDERS.map((provider, i) => {
           const s = statuses[i]!;
@@ -108,7 +151,10 @@ export default async function ChannelsPage() {
             {nestizConfig.state !== "configured" ? (
               <p className="text-sm text-stone-600">{nestizConfig.message}</p>
             ) : null}
-            {nestiz.error ? (
+            <Link href="/canales/nestiz" className={buttonClass("secondary")}>
+              Ver estado y conflictos
+            </Link>
+            {nestizError ? (
               <Alert tone="error" title="No se pudo leer el estado de Nestiz">
                 Los recuentos no están disponibles.
               </Alert>
@@ -146,34 +192,52 @@ export default async function ChannelsPage() {
             )}
           </div>
         </li>
+        <li className={styles.provider} data-testid="channel-card-aiosell">
+          <div>
+            <h2 className="font-semibold">{AIOSELL_LABEL}</h2>
+            <StateLabel
+              tone={
+                a?.enabled && aiosellConfig.state === "configured" ? "information" : "attention"
+              }
+            >
+              {a?.enabled && aiosellConfig.state === "configured" ? "Habilitada" : "Deshabilitada"}
+            </StateLabel>
+          </div>
+          <div className="space-y-3">
+            {aiosellConfig.state === "unconfigured" ? (
+              <p className="text-sm">{aiosellConfig.message}</p>
+            ) : null}
+            {aiosellError ? (
+              <Alert tone="error">No se pudo consultar el estado de Aiosell.</Alert>
+            ) : a ? (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                <dt>Último envío aceptado</dt>
+                <dd>{formatInstant(a.lastPush)}</dd>
+                <dt>Última reserva recibida</dt>
+                <dd>{formatInstant(a.lastReceive)}</dd>
+                <dt>Último error de consulta</dt>
+                <dd>{a.pullError ?? "Ninguno"}</dd>
+                <dt>Error de trabajo</dt>
+                <dd>{a.jobError ?? "Ninguno"}</dd>
+                <dt>Mapeos de habitación y tarifa</dt>
+                <dd>{a.mappingCount}</dd>
+              </dl>
+            ) : null}
+            <Link href="/canales/aiosell" className={buttonClass("secondary")}>
+              Ver mapeos y conflictos de Aiosell
+            </Link>
+          </div>
+        </li>
       </ul>
     </div>
   );
 }
 
-interface NestizStatus {
-  account: { account_ref: string; enabled: boolean } | null;
-  sync: {
-    last_pull_at: string | null;
-    last_pull_ok_at: string | null;
-    last_error_code: string | null;
-    bookings_received: number;
-    last_full_sync_at: string | null;
-    last_reconcile_at: string | null;
-    reconcile_mismatches: number;
-  } | null;
-  mappings: number;
-  mirrors: { active: number; synced: number; failed: number } | null;
-  open_conflicts: number;
-  jobs_attention: number;
-  calendar_nights: number;
-}
-
-function formatInstant(value: string | null | undefined) {
+function formatInstant(value: string | null | undefined, timeZone = "America/Costa_Rica") {
   if (!value) return "Nunca";
   return new Intl.DateTimeFormat("es-CR", {
     dateStyle: "short",
     timeStyle: "short",
-    timeZone: "America/Costa_Rica",
+    timeZone,
   }).format(new Date(value));
 }
